@@ -1,0 +1,124 @@
+.dg-admin .dg-charger-config {display:grid;gap:16px;min-width:0;}
+.dg-admin .dg-charger-config fieldset {display:grid;gap:16px;min-width:0;border:0;padding:0;margin:0;}
+.dg-admin .dg-charger-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:end;}
+.dg-admin .dg-charger-grid label {display:flex;flex-direction:column;gap:6px;min-width:0;}
+.dg-admin .dg-charger-grid input,.dg-admin .dg-charger-grid select {width:100%;min-width:0;}
+.dg-admin .dg-charger-hardware {border:1px solid #cbd5e1;border-radius:12px;padding:16px;display:grid;gap:12px;}
+.dg-admin .dg-charger-port {background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:12px;}
+.dg-admin .dg-charger-config footer {display:flex;justify-content:flex-end;gap:12px;}
+.dg-admin .dg-charger-error {color:#b91c1c;}
+@media(max-width:900px){.dg-admin .dg-charger-grid{grid-template-columns:repeat(2,minmax(0,1fr));}}
+@media(max-width:600px){.dg-admin .dg-charger-grid{grid-template-columns:minmax(0,1fr);}}
+.dg-admin .iam-dialog .dg-charger-workspace fieldset{margin:0;gap:16px}
+.dg-admin .dg-charger-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.dg-admin .dg-charger-tabs button[aria-current=step]{background:#008b8b;color:white;border-color:#008b8b}
+.dg-admin .dg-charger-split{display:grid;grid-template-columns:minmax(0,7fr) minmax(240px,3fr);gap:20px;align-items:start}
+.dg-admin .dg-charger-main{min-width:0;min-height:300px}
+.dg-admin .dg-charger-main h3,.dg-admin .dg-charger-summary h3{margin:0 0 12px;font-size:16px}
+.dg-admin .dg-charger-workspace .dg-charger-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.dg-admin .iam-dialog .dg-charger-workspace label{margin:0;gap:6px}
+.dg-admin .dg-charger-workspace [hidden]{display:none!important}
+.dg-admin .dg-charger-hardware{margin:10px 0;padding:10px;gap:8px}
+.dg-admin .dg-evse-content{display:grid;gap:10px}
+.dg-admin .dg-evse-toggle{justify-content:space-between!important;font-weight:600!important}
+.dg-admin .dg-charger-summary{border:1px solid #cbd5e1;border-radius:10px;padding:16px;display:grid;gap:12px;min-width:0;position:sticky;top:0}
+.dg-charger-rating{background:#081d31;color:white;border-radius:8px;padding:14px;display:grid;gap:4px;overflow-wrap:anywhere}
+.dg-charger-rating b{font-size:26px}.dg-charger-counts{display:grid;grid-template-columns:1fr 1fr;gap:8px}.dg-charger-counts div{background:#f1f5f9;padding:10px;border-radius:6px}.dg-charger-counts b{display:block;font-size:22px}
+.dg-charger-tree{max-height:220px;overflow:auto;display:grid;gap:8px}.dg-charger-tree>div,.dg-charger-review-port{border:1px solid #e2e8f0;border-radius:6px;padding:8px;overflow-wrap:anywhere}.dg-charger-tree small{display:block;padding-left:10px}.dg-charger-summary h4,.dg-charger-summary p{margin:0}
+.dg-charger-review{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.dg-charger-review div{padding:8px;background:#f8fafc;border-radius:6px}.dg-charger-review dt{color:#64748b}.dg-charger-review dd{margin:0;overflow-wrap:anywhere}.dg-charger-review-port{margin:8px 0}.dg-charger-review-port p{margin:4px 0}
+.dg-admin .dg-charger-workspace footer span{margin-right:auto;color:#64748b}
+@media(max-width:1000px){.dg-admin .dg-charger-split{grid-template-columns:minmax(0,1fr)}.dg-admin .dg-charger-summary{position:static}}
+@media(max-width:600px){.dg-admin .dg-charger-workspace .dg-charger-grid,.dg-charger-review{grid-template-columns:1fr}.dg-admin .dg-charger-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* R04: scoped workspace refinements */
+.dg-admin .iam-dialog-body:has(> .dg-charger-workspace){display:flex;flex-direction:column;overflow:hidden;min-height:0;padding:16px 20px 0}
+.dg-admin .dg-charger-workspace{flex:1;min-height:0;display:flex;flex-direction:column}
+.dg-admin .iam-dialog .dg-charger-workspace>fieldset{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px;overflow:hidden}
+.dg-admin .dg-charger-tabs{flex:none}
+.dg-admin .dg-charger-split{flex:1;min-height:0;overflow:hidden;align-items:stretch}
+.dg-admin .dg-charger-main{min-height:0;overflow:auto;padding:0 8px 12px 0;scrollbar-width:thin}
+.dg-admin .dg-charger-summary{position:static;overflow:auto;align-content:start;scrollbar-width:thin}
+.dg-admin .iam-dialog .dg-charger-workspace footer{position:static;flex:none;margin:0;padding:10px 0;background:white;box-shadow:none}
+.dg-admin .dg-charger-workspace .dg-charger-port.dg-charger-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.dg-admin .dg-evse-toggle span{display:flex;align-items:center;gap:8px}
+.dg-admin .dg-charger-workspace .dg-charger-grid label{gap:4px}
+.dg-admin .dg-initial-status{display:inline-flex;align-self:start;background:#f1f5f9;color:#475569;border-radius:20px;padding:5px 12px;width:max-content}
+.dg-admin .dg-charger-validation,.dg-admin .dg-charger-error{flex:none;margin:0;padding:8px 12px;background:#fff7ed;border-radius:6px;color:#9a3412;overflow-wrap:anywhere}
+.dg-registration{max-width:1000px;margin:24px auto}
+.dg-registration-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.dg-registration-grid section{display:flex;flex-direction:column;gap:12px;border:1px solid #cbd5e1;border-radius:12px;padding:24px;min-width:0}
+.dg-registration-grid section>svg{color:#008b8b}.dg-registration-grid section h3,.dg-registration-grid section p{margin:0}.dg-registration-grid section button{margin-top:auto}
+.dg-admin .iam-dialog .dg-charger-primary{background:#008b8b;color:white;border-color:#008b8b}
+.dg-sr-only{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
+@media(max-width:1200px){.dg-admin .dg-charger-workspace .dg-charger-port.dg-charger-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:1000px){.dg-admin .dg-charger-split{overflow:auto;display:block}.dg-admin .dg-charger-main,.dg-admin .dg-charger-summary{overflow:visible}.dg-admin .dg-charger-summary{margin-bottom:12px}}
+@media(max-width:600px){.dg-registration-grid,.dg-admin .dg-charger-workspace .dg-charger-port.dg-charger-grid{grid-template-columns:1fr}.dg-admin .iam-dialog-body:has(> .dg-charger-workspace){padding:10px 10px 0}}
+
+/* R06A simplified hardware */
+.dg-admin .dg-hardware-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.dg-admin .dg-hardware-heading h3{margin:0}
+.dg-admin .dg-hardware-help{font-size:13px;color:#64748b;margin:8px 0}
+.dg-admin .dg-advanced-toggle{display:flex;align-items:center;gap:8px;flex-direction:row!important}
+.dg-admin .dg-advanced-toggle input{width:16px!important;height:16px!important;min-height:0!important;flex:none}
+.dg-admin .dg-port-heading{grid-column:1/-1}
+.dg-admin .dg-charger-tree{max-height:none;overflow:visible}
+.dg-admin .dg-charger-summary{align-content:start;grid-auto-rows:max-content}
+
+/* R06C approved charger workspace only */
+.dg-admin dialog.iam-dialog.dg-charger-dialog.dg-charger-maximized{position:fixed!important;inset:12px!important;margin:0!important;width:calc(100vw - 24px)!important;height:calc(100dvh - 24px)!important;max-width:none!important;max-height:none!important;box-sizing:border-box}
+.dg-admin .dg-charger-dialog>header{background:#081d31!important;color:white!important;padding:12px 20px!important;display:flex;align-items:center;justify-content:space-between}
+.dg-admin .dg-charger-dialog>header h2{color:white!important;margin:0;font-size:18px}
+.dg-admin .dg-charger-dialog>header small{color:#dce9ee}
+.dg-charger-window-actions{display:flex;gap:8px}
+.dg-admin .dg-charger-dialog>header button{background:transparent!important;color:white!important;border-color:#64748b!important;width:36px;min-width:36px;padding:0!important}
+.dg-admin .dg-charger-dialog .dg-charger-split{gap:14px;grid-template-columns:minmax(0,7fr) minmax(240px,3fr)}
+.dg-admin .dg-charger-dialog .dg-charger-main{border:1px solid #cbd5e1;border-radius:8px;padding:14px;scroll-padding:12px}
+.dg-admin .dg-charger-dialog .dg-charger-hardware{border:1px solid #008b8b;background:#eef5f7;padding:0;gap:0;border-radius:8px;overflow:hidden;margin:12px 0}
+.dg-admin .dg-charger-dialog button.dg-evse-toggle{background:#081d31!important;color:white!important;border:0!important;border-radius:0!important;padding:9px 12px!important;width:100%;min-height:36px}
+.dg-admin .dg-charger-dialog .dg-evse-toggle small{color:#dce9ee;font-weight:400;margin-left:18px}
+.dg-admin .dg-charger-dialog .dg-evse-content{padding:8px 10px;gap:6px}
+.dg-admin .dg-charger-dialog .dg-evse-content>.dg-charger-grid{grid-template-columns:minmax(0,1fr) auto;gap:6px}
+.dg-admin .dg-charger-dialog .dg-remove-evse,.dg-admin .dg-charger-dialog .dg-remove-port{width:32px;min-width:32px;min-height:28px;padding:4px!important;justify-self:end}
+.dg-admin .dg-charger-dialog .dg-remove-evse:disabled,.dg-admin .dg-charger-dialog .dg-remove-port:disabled{display:none}
+.dg-admin .dg-charger-dialog .dg-evse-content>.dg-charger-grid:has(>span):has(>button:disabled){display:none}
+.dg-admin .dg-charger-dialog .dg-charger-port{background:white;border:1px solid #cbd5e1;padding:0 10px 8px;gap:6px;overflow:hidden}
+.dg-admin .dg-charger-dialog .dg-port-heading{background:#dce9ee;margin:0 -10px;padding:7px 10px;color:#081d31}
+.dg-admin .dg-charger-dialog .dg-charger-port label{font-size:12px}
+.dg-admin .dg-charger-dialog .dg-charger-port input,.dg-admin .dg-charger-dialog .dg-charger-port select{min-height:32px;padding:5px 8px;font-size:13px}
+.dg-admin .dg-charger-dialog .dg-evse-content>button{background:transparent!important;color:#007878!important;border:0!important;min-height:28px}
+.dg-admin .dg-charger-dialog .dg-hardware-heading>button{background:#008b8b!important;color:white!important;border-color:#008b8b!important}
+.dg-admin .dg-charger-dialog .dg-charger-tree>div{border:0;padding:0;display:grid;gap:5px}
+.dg-admin .dg-charger-dialog .dg-charger-tree strong{background:#081d31;color:white;padding:6px 10px;border-radius:4px;font-weight:500}
+.dg-admin .dg-charger-dialog .dg-charger-tree small{position:relative;background:#e0f3f3;margin-left:24px;padding:7px 8px;border-radius:4px;color:#334155}
+.dg-admin .dg-charger-dialog .dg-charger-tree small:before{content:"";position:absolute;left:-12px;top:-6px;width:12px;height:calc(50% + 6px);border-left:1px solid #94a3b8;border-bottom:1px solid #94a3b8}
+.dg-admin .dg-charger-dialog footer button:last-child{background:#008b8b!important;color:white!important;border-color:#008b8b!important}
+.dg-admin .dg-charger-dialog footer button:disabled{opacity:.5}
+@media(max-width:1000px){.dg-admin .dg-charger-dialog .dg-charger-split{display:block}.dg-admin .dg-charger-dialog .dg-charger-main{margin-bottom:12px}}
+
+
+/* R06E: isolated field grids and fixed panel headings */
+.dg-admin .dg-charger-dialog .dg-port-fields {display:grid;gap:8px;min-width:0;padding-top:4px}
+.dg-admin .dg-charger-dialog .dg-port-ids,
+.dg-admin .dg-charger-dialog .dg-port-specs {display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:10px;align-items:end;min-width:0}
+.dg-admin .dg-charger-dialog .dg-port-fields label {display:flex!important;flex-direction:column!important;grid-column:auto!important;width:100%!important;min-width:0!important;max-width:none!important;margin:0!important;gap:4px}
+.dg-admin .dg-charger-dialog .dg-port-fields input,
+.dg-admin .dg-charger-dialog .dg-port-fields select {width:100%!important;min-width:0!important;max-width:100%!important;box-sizing:border-box}
+.dg-admin .dg-charger-dialog .dg-charger-port {display:grid;grid-template-columns:minmax(0,1fr)}
+.dg-admin .dg-charger-dialog .dg-evse-content>.dg-charger-grid {grid-template-columns:minmax(0,180px) 1fr!important;align-items:end}
+.dg-admin .dg-charger-dialog .dg-evse-content>.dg-charger-grid>label {grid-column:auto!important;width:100%!important;min-width:0!important}
+.dg-admin .dg-charger-dialog .dg-summary-scroll {display:grid;gap:12px;align-content:start;min-width:0;min-height:0}
+@media(min-width:1001px){
+ .dg-admin .dg-charger-dialog .dg-charger-main:has(>.dg-hardware-step:not([hidden])) {display:flex;flex-direction:column;overflow:hidden}
+ .dg-admin .dg-charger-dialog .dg-hardware-step:not([hidden]) {display:flex;flex-direction:column;flex:1;min-height:0;gap:8px}
+ .dg-admin .dg-charger-dialog .dg-hardware-heading {flex:none;padding-bottom:6px}
+ .dg-admin .dg-charger-dialog .dg-hardware-scroll {flex:1;min-height:0;overflow:auto;scrollbar-width:thin;padding-right:6px}
+ .dg-admin .dg-charger-dialog .dg-charger-summary {display:flex;flex-direction:column;overflow:hidden;min-height:0}
+ .dg-admin .dg-charger-dialog .dg-charger-summary>h3 {flex:none;margin:0}
+ .dg-admin .dg-charger-dialog .dg-summary-scroll {flex:1;overflow:auto;scrollbar-width:thin;padding-right:4px}
+}
+@media(max-width:1000px){
+ .dg-admin .dg-charger-dialog .dg-port-ids,.dg-admin .dg-charger-dialog .dg-port-specs {grid-template-columns:repeat(2,minmax(0,1fr))!important}
+}
+@media(max-width:600px){
+ .dg-admin .dg-charger-dialog .dg-port-ids,.dg-admin .dg-charger-dialog .dg-port-specs {grid-template-columns:minmax(0,1fr)!important}
+}

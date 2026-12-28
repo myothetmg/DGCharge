@@ -1,0 +1,245 @@
+/* ==================================================
+   V3-02I-02
+   DGCharge Global Typography & Component Standard
+   ================================================== */
+
+.dg-admin {
+
+    /* Font family */
+
+    --dg-font-family:
+        "Inter",
+        "Segoe UI",
+        "Noto Sans Myanmar",
+        "Myanmar Text",
+        sans-serif;
+
+    /* Font sizes */
+
+    --dg-font-xs: 12px;
+    --dg-font-sm: 13px;
+    --dg-font-base: 14px;
+    --dg-font-md: 16px;
+    --dg-font-lg: 18px;
+    --dg-font-xl: 22px;
+    --dg-font-stat: 26px;
+
+    /* Font weights */
+
+    --dg-weight-normal: 400;
+    --dg-weight-medium: 500;
+    --dg-weight-semibold: 600;
+    --dg-weight-bold: 700;
+
+    /* Line heights */
+
+    --dg-line-height: 1.5;
+    --dg-heading-line-height: 1.3;
+
+    /* Component dimensions */
+
+    --dg-control-height: 40px;
+    --dg-control-radius: 8px;
+    --dg-card-radius: 12px;
+
+    /* Spacing */
+
+    --dg-space-xs: 4px;
+    --dg-space-sm: 8px;
+    --dg-space-md: 12px;
+    --dg-space-lg: 16px;
+    --dg-space-xl: 24px;
+
+    font-family: var(--dg-font-family);
+    font-size: var(--dg-font-base);
+    font-weight: var(--dg-weight-normal);
+    line-height: var(--dg-line-height);
+}
+
+/* Inherit font family */
+
+.dg-admin button,
+.dg-admin input,
+.dg-admin select,
+.dg-admin textarea,
+.dg-admin table {
+    font-family: inherit;
+}
+
+/* Page title */
+
+.dg-admin h1,
+.dg-admin .dg-page-heading strong {
+    font-size: var(--dg-font-xl);
+    font-weight: var(--dg-weight-semibold);
+    line-height: var(--dg-heading-line-height);
+}
+
+/* Section titles */
+
+.dg-admin h2 {
+    font-size: var(--dg-font-lg);
+    font-weight: var(--dg-weight-semibold);
+    line-height: var(--dg-heading-line-height);
+}
+
+/* Card titles */
+
+.dg-admin h3,
+.dg-admin h4 {
+    font-size: var(--dg-font-md);
+    font-weight: var(--dg-weight-semibold);
+    line-height: var(--dg-heading-line-height);
+}
+
+/* Sidebar menu */
+
+.dg-admin .dg-admin-side nav a {
+    font-size: var(--dg-font-base);
+    font-weight: var(--dg-weight-medium);
+    line-height: var(--dg-line-height);
+}
+
+/* Body text */
+
+.dg-admin p,
+.dg-admin li,
+.dg-admin td {
+    font-size: var(--dg-font-base);
+    line-height: var(--dg-line-height);
+}
+
+/* Form labels */
+
+.dg-admin label,
+.dg-admin legend {
+    font-size: var(--dg-font-base);
+    font-weight: var(--dg-weight-medium);
+    line-height: var(--dg-line-height);
+}
+
+/* Input typography */
+
+.dg-admin input,
+.dg-admin select,
+.dg-admin textarea {
+    font-size: var(--dg-font-base) !important;
+    font-weight: var(--dg-weight-normal);
+    line-height: var(--dg-line-height);
+}
+
+/* Standard text input height */
+
+.dg-admin input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]):not([type="hidden"]):not([type="button"]):not([type="submit"]):not([type="reset"]),
+.dg-admin select {
+    min-height: var(--dg-control-height);
+    border-radius: var(--dg-control-radius);
+}
+
+/* Buttons */
+
+.dg-admin button {
+    font-size: var(--dg-font-base);
+    font-weight: var(--dg-weight-medium);
+    line-height: var(--dg-line-height);
+}
+
+/* Standard form and toolbar buttons */
+
+.dg-admin .iam-primary,
+.dg-admin .dg-primary,
+.dg-admin .dg-user-toolbar > button,
+.dg-admin .iam-user-form footer > button {
+    min-height: var(--dg-control-height);
+    border-radius: var(--dg-control-radius);
+}
+
+/* Table headers */
+
+.dg-admin th {
+    font-size: var(--dg-font-base);
+    font-weight: var(--dg-weight-semibold);
+    line-height: var(--dg-line-height);
+}
+
+/* Table content */
+
+.dg-admin td {
+    font-weight: var(--dg-weight-normal);
+}
+
+/* Status indicators and role badges */
+
+.dg-admin .user-state,
+.dg-admin .iam-role,
+.dg-admin .dg-role-badge,
+.dg-admin .dg-status {
+    font-size: var(--dg-font-xs);
+    font-weight: var(--dg-weight-medium);
+}
+
+/* Helper text */
+
+.dg-admin small,
+.dg-admin .dg-muted,
+.dg-admin .dg-page-heading small {
+    font-size: var(--dg-font-xs);
+    line-height: var(--dg-line-height);
+}
+
+/* Statistics cards */
+
+.dg-admin .iam-stats article span:not(.iam-stat-icon) {
+    font-size: var(--dg-font-base);
+    font-weight: var(--dg-weight-medium);
+}
+
+.dg-admin .iam-stats article b {
+    font-size: var(--dg-font-stat);
+    font-weight: var(--dg-weight-semibold);
+    line-height: var(--dg-heading-line-height);
+}
+
+/* Pagination */
+
+.dg-admin .iam-pagination {
+    font-size: var(--dg-font-sm);
+    line-height: var(--dg-line-height);
+}
+
+/* Profile information */
+
+.dg-admin .iam-profile-grid span {
+    font-size: var(--dg-font-sm);
+    font-weight: var(--dg-weight-normal);
+}
+
+.dg-admin .iam-profile-grid strong {
+    font-size: var(--dg-font-base);
+    font-weight: var(--dg-weight-semibold);
+}
+
+/* Card radius */
+
+.dg-admin .dg-admin-card {
+    border-radius: var(--dg-card-radius);
+}
+
+/* Header language selector */
+
+.dg-admin .dg-language select {
+    font-size: var(--dg-font-base) !important;
+}
+
+/* Responsive typography */
+
+@media (max-width: 640px) {
+
+    .dg-admin {
+        --dg-font-xl: 20px;
+        --dg-font-stat: 24px;
+    }
+
+}
+
+/* End V3-02I-02 */

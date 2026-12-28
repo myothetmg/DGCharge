@@ -1,0 +1,117 @@
+/* V3-02I-01 - Admin Form Design Standard */
+
+.dg-admin {
+    --dg-input-bg: #ffffff;
+    --dg-input-border: #cbd5e1;
+    --dg-input-text: #334155;
+    --dg-input-focus: #3b82f6;
+    --dg-input-placeholder: #94a3b8;
+}
+
+/* Text inputs, dropdowns and textareas */
+
+.dg-admin input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]):not([type="hidden"]):not([type="button"]):not([type="submit"]):not([type="reset"]),
+.dg-admin select,
+.dg-admin textarea {
+    box-sizing: border-box;
+    background: var(--dg-input-bg) !important;
+    color: var(--dg-input-text) !important;
+    border: 1px solid var(--dg-input-border) !important;
+    border-radius: 8px !important;
+    box-shadow: none !important;
+    font-size: 14px;
+    min-height: 40px;
+    padding: 9px 12px;
+    transition: border-color 0.15s ease,
+                box-shadow 0.15s ease;
+}
+
+.dg-admin input::placeholder,
+.dg-admin textarea::placeholder {
+    color: var(--dg-input-placeholder);
+    opacity: 1;
+}
+
+.dg-admin input:not([type="checkbox"]):not([type="radio"]):focus,
+.dg-admin select:focus,
+.dg-admin textarea:focus {
+    outline: none !important;
+    border-color: var(--dg-input-focus) !important;
+    box-shadow: 0 0 0 3px #3b82f61a !important;
+}
+
+.dg-admin input:disabled,
+.dg-admin select:disabled,
+.dg-admin textarea:disabled,
+.dg-admin input[readonly] {
+    background-color: #f1f5f9 !important;
+    color: #64748b !important;
+}
+
+.dg-admin input[type="checkbox"],
+.dg-admin input[type="radio"] {
+    accent-color: #2563eb;
+}
+
+.dg-admin textarea {
+    min-height: 90px;
+    resize: vertical;
+}
+
+/* Preserve header language selector */
+
+.dg-admin .dg-language select {
+    background: transparent !important;
+    border: 0 !important;
+    color: inherit !important;
+    box-shadow: none !important;
+    padding: 0 22px 0 4px;
+    border-radius: 0 !important;
+}
+
+.dg-admin .dg-language select:focus-visible {
+    outline: 2px solid #3b82f6 !important;
+    outline-offset: 2px;
+}
+
+
+
+/* V3-03A-05R-04 - Admin Textarea Standard */
+
+.dg-admin .iam-user-form label:has(> textarea) {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    grid-column: 1 / -1;
+    width: 100%;
+    min-width: 0;
+}
+
+.dg-admin .iam-user-form label > textarea {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    min-height: 96px;
+    box-sizing: border-box;
+    padding: 12px;
+    font: inherit;
+    line-height: 1.5;
+    color: #334155;
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    resize: vertical;
+}
+
+.dg-admin .iam-user-form label > textarea:focus {
+    outline: none;
+    border-color: #3b82f6;
+    box-shadow: 0 0 0 2px rgba(59,130,246,0.12);
+}
+
+.dg-admin .iam-user-form label > textarea:disabled {
+    background: #f1f5f9;
+    cursor: not-allowed;
+}

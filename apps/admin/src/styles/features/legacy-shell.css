@@ -1,0 +1,29 @@
+.dg-auth{min-height:100vh;display:grid;place-items:center;padding:24px;background:#f6f8f7}.dg-panel{background:white;border:1px solid #dce5e0;border-radius:12px;padding:28px;max-width:640px}.dg-auth .dg-panel{width:min(100%,420px)}.dg-auth label{display:block;margin:16px 0}.dg-auth input{display:block;width:100%;padding:12px;border:1px solid #b8c9c0;border-radius:8px}.dg-shell button,.dg-auth button{background:#087f5b;color:white;border:0;border-radius:8px;padding:10px 14px;cursor:pointer}.dg-shell button:disabled,.dg-auth button:disabled{opacity:.5}.dg-shell{display:grid;grid-template-columns:240px 1fr;min-height:100vh}.dg-shell aside{background:#10251f;color:white;padding:20px;display:flex;flex-direction:column;gap:8px}.dg-shell aside button{text-align:left;background:transparent}.dg-shell aside button:hover{background:#087f5b}.dg-shell main{padding:24px;min-width:0}.dg-shell header{display:flex;gap:12px;align-items:center;justify-content:flex-end;flex-wrap:wrap}.dg-auth [role=alert]{color:#a42626}@media(max-width:700px){.dg-shell{grid-template-columns:1fr}.dg-shell aside{flex-direction:row;flex-wrap:wrap}}
+
+/* DGCharge login - scoped legacy reference theme */
+.dg-auth.dg-login{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:20px;background:#071526;color:#dce8f2;padding:24px;min-height:100vh}.dg-login .dg-panel{background:#102b3b;border:1px solid #24485a;border-radius:14px;padding:32px;width:min(100%,420px);box-shadow:0 16px 50px #0003}.dg-login-lang{display:flex;justify-content:flex-end}.dg-login-lang button,.dg-login .dg-login-eye{background:transparent;color:#a9bbce;padding:6px}.dg-login-brand{text-align:center}.dg-login-brand>svg{color:#20d6a0;background:#16443f;padding:10px;width:54px;height:54px;border-radius:12px}.dg-login-brand h1{color:#20d6a0;margin:10px 0 4px;font-size:30px}.dg-login-brand small{letter-spacing:2px;color:#a9bbce;font-size:10px}.dg-login-brand h2{font-size:21px;color:white;margin:22px 0 6px}.dg-login-brand p,.dg-login footer{color:#a9bbce;font-size:13px}.dg-login label{font-size:14px;margin:20px 0}.dg-login-field{display:flex;align-items:center;gap:10px;margin-top:8px;padding:0 12px;background:#071526;border:1px solid #36566a;border-radius:7px;color:#a9bbce}.dg-login-field:focus-within{outline:2px solid #20d6a0;outline-offset:2px}.dg-login .dg-login-field input{background:transparent;border:0;color:white;padding:13px 0;min-width:0;outline:none;font:inherit}.dg-login input::placeholder{color:#a9bbce}.dg-login .dg-login-submit{width:100%;background:#20d6a0;color:#071526;font-weight:700;padding:14px}.dg-login .dg-login-home,.dg-login-security{display:flex;justify-content:center;align-items:center;gap:8px;font-size:13px;margin-top:24px}.dg-login .dg-login-home{color:#20d6a0;text-decoration:none}.dg-login-security{border-top:1px solid #24485a;padding-top:18px;color:#a9bbce}.dg-login [role=alert]{color:#fecaca;font-size:14px}.dg-login button:focus-visible,.dg-login a:focus-visible{outline:2px solid #20d6a0;outline-offset:3px}@media(max-width:420px){.dg-login .dg-panel{padding:22px}}
+
+.dg-login .dg-login-field>svg{flex-shrink:0}.dg-login .dg-login-field input{flex:1;width:0}.dg-login .dg-login-eye{flex-shrink:0}.dg-login footer{padding:0;text-align:center}.dg-login .dg-login-submit:hover:not(:disabled){filter:brightness(1.08)}
+
+/* DGCharge login autofill fix v1 */
+.dg-login .dg-login-field input {
+  color-scheme: dark;
+  color: #dce8f2;
+  caret-color: #dce8f2;
+  background-color: transparent;
+}
+.dg-login .dg-login-field input:-webkit-autofill,
+.dg-login .dg-login-field input:-webkit-autofill:hover,
+.dg-login .dg-login-field input:-webkit-autofill:focus,
+.dg-login .dg-login-field input:-webkit-autofill:active {
+  -webkit-box-shadow: 0 0 0 1000px #071526 inset !important;
+  -webkit-text-fill-color: #dce8f2 !important;
+  caret-color: #dce8f2;
+  border-radius: 0;
+}
+.dg-login .dg-login-field input:autofill {
+  box-shadow: 0 0 0 1000px #071526 inset !important;
+  color: #dce8f2 !important;
+}
+
+

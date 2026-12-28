@@ -1,0 +1,15 @@
+:root {
+  font-family: Inter, "Segoe UI", Arial, sans-serif;
+  color: #142b24;
+  background: #f6f8f7;
+
+  --color-primary: #087f5b;
+  --color-primary-hover: #066649;
+  --color-dark: #10251f;
+  --color-accent: #63e6be;
+  --color-surface: #ffffff;
+  --color-muted: #64766e;
+  --color-border: #dce5e0;
+  --radius: 12px;
+}
+
