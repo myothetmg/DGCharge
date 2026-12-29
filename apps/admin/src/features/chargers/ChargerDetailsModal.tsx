@@ -1,9 +1,14 @@
+import TariffAssignmentPanel from '../tariffs/TariffAssignmentPanel'
+import ChargerOcppCredentialTab from './ChargerOcppCredentialTab';
 import {useEffect,useState} from 'react'
 import {Zap,Plug,RefreshCw} from 'lucide-react'
 import {Modal} from '../administration/Catalog'
 import './charger-details.css'
+import ChargerActivityTab from './ChargerActivityTab'
 
 type Props={
+    ocppPermissions: string[]
+    activityAllowed: boolean
     id:string
     token:string
     my:boolean
@@ -23,7 +28,7 @@ type Hardware={
     summary?:DataRow
 }
 
-type Tab='overview'|'hardware'|'ocpp'|'activity'
+type Tab='overview'|'hardware'|'ocpp'|'activity'|'tariffs'
 
 function display(value:unknown):string{
     if(value===null||value===undefined||value==='') return '—'
@@ -40,7 +45,7 @@ function power(value:unknown):string{
 }
 
 export default function ChargerDetailsModal({
-    id,token,my,stationCode,stationName,close
+    id,token,my,stationCode,stationName,close,ocppPermissions,activityAllowed
 }:Props){
 
     const t=(en:string,mm:string)=>my?mm:en
@@ -209,7 +214,7 @@ export default function ChargerDetailsModal({
         {id:'overview',label:t('Overview','အထွေထွေ')},
         {id:'hardware',label:t('Hardware','စက်ဖွဲ့စည်းပုံ')},
         {id:'ocpp',label:'OCPP'},
-        {id:'activity',label:t('Activity','မှတ်တမ်း')}
+        {id:'activity',label:t('Activity','မှတ်တမ်း')},...(ocppPermissions.includes('tariff.view')?[{id:'tariffs' as const,label:t('Tariffs','နှုန်းထားများ')}]:[])
     ]
 
     function field(label:string,value:unknown){
@@ -429,7 +434,16 @@ export default function ChargerDetailsModal({
                         </div>}
                     </>}
 
-                    {tab==='ocpp'&&<>
+                    {tab==='ocpp' && (
+    <ChargerOcppCredentialTab
+        key={id}
+        id={id}
+        token={token}
+        my={my}
+        permissions={ocppPermissions}
+    />
+)}
+{tab==='ocpp'&&<>
                         <h3>OCPP Configuration</h3>
 
                         <div className="dg-detail-fields">
@@ -453,21 +467,35 @@ export default function ChargerDetailsModal({
                         </p>}
                     </>}
 
-                    {tab==='activity'&&<>
-                        <h3>{t('Configuration Activity','ပြင်ဆင်မှု မှတ်တမ်း')}</h3>
-                        <p className="dg-detail-message">
-                            {t(
-                                'Audit history integration is not available yet.',
-                                'ပြင်ဆင်မှု မှတ်တမ်းစနစ် မချိတ်ဆက်ရသေးပါ။'
-                            )}
-                        </p>
-                    </>}
+                    {tab==='tariffs'&&ocppPermissions.includes('tariff.view')&&<>
+    
+    {data.connectors.map(p=>
+        <TariffAssignmentPanel readOnly
+            key={String(p.id)}
+            scope="connector"
+            id={String(p.id)}
+            label={'Connector '+display(p.connector_number)}
+            token={token}
+            my={my}
+            permissions={ocppPermissions}
+        />
+    )}
+</>}
+{tab==='activity'&&
+                        <ChargerActivityTab
+                            key={id}
+                            id={id}
+                            token={token}
+                            my={my}
+                            allowed={activityAllowed}
+                        />
+                    }
 
                 </section>
             </>}
 
             <footer className="dg-detail-footer">
-                <span>{t('Read-only','ကြည့်ရှုရန်သီးသန့်')}</span>
+                <span>{tab==='tariffs'?t('Tariff Management','နှုန်းထားစီမံမှု'):t('Read-only','ကြည့်ရှုရန်သီးသန့်')}</span>
                 <button type="button" onClick={close}>
                     {t('Close','ပိတ်ရန်')}
                 </button>

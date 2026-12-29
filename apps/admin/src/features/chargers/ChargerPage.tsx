@@ -699,7 +699,7 @@ export default function ChargerPage({token,my,roles,permissions}:Props){
                 </button>
             </footer>
 
-        {creating&&canCreate&&<ChargerConfigurationForm token={token} my={my} stations={stations} close={()=>setCreating(false)} saved={()=>{setCreating(false);resetFilters();setRevision(v=>v+1)}}/>}
+        {creating&&canCreate&&<ChargerConfigurationForm permissions={canViewDetails?permissions:[]} token={token} my={my} stations={stations} close={()=>setCreating(false)} saved={()=>{setCreating(false);resetFilters();setRevision(v=>v+1)}}/>}
         {statusAction&&<ChargerStatusDialog
             key={statusAction.charger.id+':'+statusAction.target}
             id={statusAction.charger.id}
@@ -719,6 +719,8 @@ export default function ChargerPage({token,my,roles,permissions}:Props){
         {viewing&&canViewDetails&&<ChargerDetailsModal
             key={viewing.id}
             id={viewing.id}
+            ocppPermissions={canViewDetails ? permissions : []}
+            activityAllowed={canViewDetails&&permissions.includes('charger.audit.view')}
             token={token}
             my={my}
             stationCode={viewing.station_code}

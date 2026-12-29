@@ -1,0 +1,147 @@
+.dg-central-tariffs {
+    min-width: 0;
+    color: #17334d;
+}
+
+.dg-central-tabs {
+    display: flex;
+    gap: 5px;
+    padding: 5px;
+    margin-bottom: 18px;
+    border: 1px solid #dce5eb;
+    border-radius: 9px;
+    background: #f2f5f8;
+    flex-wrap: wrap;
+}
+
+.dg-central-tabs button {
+    padding: 11px 20px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: #52677a;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.dg-central-tabs button.active {
+    color: white;
+    background: #17334d;
+}
+
+.dg-central-assignments {
+    padding: 20px;
+    background: white;
+    border: 1px solid #dce5eb;
+    border-radius: 12px;
+}
+
+.dg-central-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 18px;
+}
+
+.dg-central-heading h2,
+.dg-central-heading h3 {
+    margin: 0;
+    color: #17334d;
+}
+
+.dg-central-heading p {
+    margin: 6px 0 0;
+    font-size: 13px;
+    color: #64788a;
+}
+
+.dg-central-filters {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 20px;
+}
+
+.dg-central-filters input,
+.dg-central-filters select {
+    padding: 10px 12px;
+    border: 1px solid #ccd9e2;
+    border-radius: 7px;
+    background: white;
+    color: #17334d;
+    font-size: 13px;
+    min-width: 0;
+}
+
+.dg-central-filters input {
+    flex: 1 1 220px;
+}
+
+.dg-central-filters select {
+    flex: 0 1 260px;
+}
+
+.dg-central-assignments button {
+    padding: 8px 13px;
+    border: 1px solid #ccd9e2;
+    border-radius: 7px;
+    background: white;
+    color: #17334d;
+    cursor: pointer;
+}
+
+.dg-central-assignments button:disabled {
+    opacity: .5;
+    cursor: not-allowed;
+}
+
+.dg-central-assignments table {
+    width: 100%;
+    font-size: 13px;
+}
+
+.dg-central-assignments td,
+.dg-central-assignments th {
+    padding: 12px;
+    text-align: left;
+}
+
+.dg-central-assignments td small {
+    display: block;
+    margin-top: 5px;
+    color: #64788a;
+}
+
+.dg-central-assignments .dg-central-rate {
+    color: #087f75;
+}
+
+.dg-central-pagination {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 16px;
+    font-size: 13px;
+}
+
+.dg-central-editor {
+    margin-top: 22px;
+    padding: 16px;
+    border: 1px solid #ccd9e2;
+    border-radius: 10px;
+    background: #f7f9fc;
+}
+
+.dg-central-error {
+    padding: 12px;
+    border-radius: 7px;
+    background: #fff5f2;
+    color: #9b3428;
+}
+
+.dg-central-assignments .iam-table-wrap {
+    overflow-x: auto;
+}

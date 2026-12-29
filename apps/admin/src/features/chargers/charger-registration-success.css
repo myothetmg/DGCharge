@@ -1,0 +1,156 @@
+/* DGCHARGE_ASSISTED_REGISTRATION_V1 */
+
+.dg-registration-success {
+    padding: 18px;
+    color: #172c3e;
+    background: #fff;
+    font-size: 13px;
+}
+
+.dg-registration-success .dg-reg-success-header {
+    padding: 18px 12px;
+    text-align: center;
+}
+
+.dg-registration-success .dg-reg-success-header > svg {
+    color: #008b8b;
+}
+
+.dg-registration-success h3 {
+    margin: 12px 0 8px;
+    color: #081d31;
+    font-size: 20px;
+}
+
+.dg-registration-success p {
+    margin: 6px 0;
+    line-height: 1.65;
+}
+
+.dg-registration-success .dg-reg-success-header p {
+    color: #64748b;
+}
+
+.dg-registration-success .dg-reg-summary {
+    display: grid;
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    gap: 10px;
+    margin: 12px 0;
+}
+
+.dg-registration-success .dg-reg-summary > div {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 12px;
+    border: 1px solid #dce5eb;
+    border-radius: 7px;
+    background: #fff;
+    min-width: 0;
+}
+
+.dg-registration-success .dg-reg-summary span {
+    color: #64748b;
+    font-size: 12px;
+}
+
+.dg-registration-success .dg-reg-summary strong {
+    overflow-wrap: anywhere;
+    color: #172c3e;
+}
+
+.dg-registration-success .dg-reg-info,
+.dg-registration-success .dg-reg-warning {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 12px;
+    margin: 12px 0;
+    border-radius: 7px;
+    border: 1px solid #b9ded9;
+    background: #f0fdfa;
+    color: #134e4a;
+}
+
+.dg-registration-success .dg-reg-info > svg,
+.dg-registration-success .dg-reg-warning > svg {
+    flex-shrink: 0;
+}
+
+.dg-registration-success .dg-reg-warning {
+    border-color: #ead6a6;
+    background: #fffbeb;
+    color: #92400e;
+}
+
+.dg-registration-success .dg-reg-info p {
+    font-size: 12px;
+}
+
+.dg-registration-success .dg-reg-progress {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 12px;
+    background: #081d31;
+    color: #fff;
+    border-radius: 7px;
+}
+
+.dg-registration-success .dg-reg-progress > svg {
+    color: #39c7b8;
+}
+
+.dg-registration-success .dg-reg-actions {
+    display: flex;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding-top: 14px;
+    margin-top: 14px;
+    border-top: 1px solid #e2e8ee;
+}
+
+.dg-registration-success .dg-reg-actions > button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 36px;
+    padding: 8px 14px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    background: #fff;
+    color: #172c3e;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.dg-registration-success .dg-reg-actions > button.dg-reg-primary {
+    background: #008b8b;
+    border-color: #008b8b;
+    color: #fff;
+}
+
+.dg-registration-success .dg-reg-actions > button:disabled {
+    background: #f1f5f9;
+    border-color: #e2e8f0;
+    color: #94a3b8;
+    cursor: not-allowed;
+}
+
+@media(max-width:600px) {
+    .dg-registration-success {
+        padding: 12px;
+    }
+
+    .dg-registration-success .dg-reg-summary {
+        grid-template-columns: minmax(0,1fr);
+    }
+
+    .dg-registration-success .dg-reg-actions > button {
+        width: 100%;
+    }
+}

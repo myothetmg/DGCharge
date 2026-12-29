@@ -272,3 +272,262 @@
         flex-wrap: wrap;
     }
 }
+
+/* ==================================================
+   DGCHARGE_COMPACT_DETAILS_V2
+   Compact enterprise configuration workspace
+   ================================================== */
+
+.dg-details {
+    gap: 10px;
+    font-size: 13px;
+    min-width: 0;
+}
+
+.dg-details .dg-detail-heading {
+    gap: 10px;
+    padding: 0;
+    margin: 0;
+}
+
+.dg-details .dg-detail-heading h2 {
+    font-size: 17px;
+    line-height: 1.35;
+    margin: 0;
+}
+
+.dg-details .dg-detail-heading p {
+    font-size: 12px;
+    margin: 3px 0 0;
+}
+
+.dg-details .dg-detail-icon {
+    width: 34px;
+    height: 34px;
+    min-width: 34px;
+    border-radius: 6px;
+}
+
+.dg-details .dg-detail-summary {
+    gap: 8px;
+    margin: 0;
+}
+
+.dg-details .dg-detail-summary > div {
+    padding: 8px 12px;
+    gap: 3px;
+    min-height: 0;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+}
+
+.dg-details .dg-detail-summary span {
+    font-size: 11px;
+}
+
+.dg-details .dg-detail-summary strong {
+    font-size: 18px;
+    line-height: 1.3;
+}
+
+.dg-details .dg-detail-tabs {
+    gap: 4px;
+    padding: 0;
+    margin: 0;
+}
+
+.dg-details .dg-detail-tabs button {
+    padding: 6px 13px;
+    min-height: 32px;
+    font-size: 12px;
+    border-radius: 5px;
+}
+
+.dg-details .dg-detail-content {
+    padding: 8px 0;
+    margin: 0;
+    min-width: 0;
+    background: transparent;
+}
+
+.dg-details .dg-detail-content h3 {
+    margin: 0 0 10px;
+    font-size: 14px;
+    font-weight: 600;
+    color: #0b2135;
+}
+
+/* General read-only fields */
+
+.dg-details .dg-detail-fields {
+    gap: 6px 16px;
+}
+
+.dg-details .dg-detail-field {
+    padding: 6px 0;
+    gap: 3px;
+    min-height: 0;
+}
+
+.dg-details .dg-detail-field span {
+    font-size: 11px;
+    line-height: 1.4;
+    color: #64748b;
+}
+
+.dg-details .dg-detail-field strong {
+    font-size: 13px;
+    line-height: 1.4;
+    color: #0b2135;
+    font-weight: 500;
+}
+
+/* EVSE container */
+
+.dg-details .dg-detail-evse {
+    display: block;
+    padding: 0;
+    margin: 0 0 10px;
+    background: #ffffff;
+    border: 1px solid #dce4eb;
+    border-radius: 6px;
+    overflow: hidden;
+    box-shadow: none;
+}
+
+.dg-details .dg-detail-evse > header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-height: 34px;
+    padding: 7px 12px;
+    margin: 0;
+    border-radius: 0;
+    background: #0b2135;
+    color: #ffffff;
+    font-size: 13px;
+}
+
+.dg-details .dg-detail-evse > header span {
+    font-size: 11px;
+    color: #cbd5e1;
+}
+
+/* Connector compact horizontal grid */
+
+.dg-details .dg-detail-connector {
+    display: grid;
+    grid-template-columns:
+        minmax(135px, .9fr)
+        minmax(0, 3fr);
+    align-items: center;
+    gap: 10px;
+    padding: 8px 12px;
+    margin: 0;
+    background: #ffffff;
+    border: 0;
+    border-bottom: 1px solid #e2e8f0;
+    border-radius: 0;
+    box-shadow: none;
+    min-width: 0;
+}
+
+.dg-details .dg-detail-connector:last-child {
+    border-bottom: 0;
+}
+
+.dg-details .dg-detail-connector:hover {
+    background: #f8fafc;
+}
+
+.dg-details .dg-detail-connector-title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 4px 10px;
+    padding: 0;
+    margin: 0;
+    font-size: 12px;
+    border: 0;
+}
+
+.dg-details .dg-detail-connector-title b {
+    color: #008b8b;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.dg-details .dg-detail-connector .dg-detail-fields {
+    display: grid;
+    grid-template-columns: repeat(4,minmax(0,1fr));
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+}
+
+.dg-details .dg-detail-connector .dg-detail-field {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding: 2px 0;
+    margin: 0;
+    min-width: 0;
+    border: 0;
+    background: transparent;
+}
+
+.dg-details .dg-detail-connector .dg-detail-field span {
+    font-size: 11px;
+    color: #64748b;
+}
+
+.dg-details .dg-detail-connector .dg-detail-field strong {
+    font-size: 12px;
+    font-weight: 500;
+    overflow-wrap: anywhere;
+}
+
+.dg-details .dg-detail-message {
+    padding: 12px;
+    margin: 4px 0;
+    font-size: 12px;
+    background: #f8fafc;
+    border-radius: 6px;
+}
+
+.dg-details .dg-detail-footer {
+    padding: 8px 0 0;
+    margin: 0;
+    gap: 8px;
+}
+
+.dg-details .dg-detail-footer button {
+    min-height: 32px;
+    padding: 6px 14px;
+    font-size: 12px;
+}
+
+@media(max-width: 900px) {
+    .dg-details .dg-detail-connector {
+        grid-template-columns: minmax(0,1fr);
+        gap: 6px;
+    }
+}
+
+@media(max-width: 540px) {
+    .dg-details .dg-detail-connector .dg-detail-fields {
+        grid-template-columns: repeat(2,minmax(0,1fr));
+    }
+
+    .dg-details .dg-detail-summary > div {
+        padding: 6px;
+    }
+
+    .dg-details .dg-detail-summary strong {
+        font-size: 15px;
+    }
+}

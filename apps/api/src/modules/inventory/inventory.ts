@@ -1,3 +1,24 @@
+import { ConflictException as TariffLegacyConflictException } from '@nestjs/common';
+import {
+    createHmac as ocppCredentialHmac,
+    randomUUID as ocppCredentialUUID,
+    randomBytes as ocppCredentialRandom
+} from 'node:crypto';
+
+import {
+    hash as ocppCredentialHash,
+    argon2id as ocppCredentialArgon2id
+} from 'argon2';
+
+import {
+    Header as OcppCredentialHeader,
+    BadRequestException as OcppCredentialBadRequest,
+    ForbiddenException as OcppCredentialForbidden,
+    NotFoundException as OcppCredentialNotFound,
+    ConflictException as OcppCredentialConflict,
+    ServiceUnavailableException as OcppCredentialUnavailable
+} from '@nestjs/common';
+
 // DGCHARGE_LEGACY_WRITE_PROTECTION_V1
 import {
     createHmac as editChargerHmac,
@@ -25,6 +46,325 @@ const configs={stations:{fields:'id,station_code,station_name,ownership_type,par
 type Kind=keyof typeof configs;
 @Injectable()
 export class InventoryService {
+
+    // DGCHARGE_OCPP_CREDENTIAL_API_V1
+
+    async ocppCredentialOperation(
+        r: any,
+        id: string,
+        operation: 'view' | 'classify' | 'generate' | 'rotate' | 'revoke',
+        body?: any
+    ) {
+        const identity = r.identity;
+
+        const uuidPattern =
+            /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+        const actor = String(identity?.id ?? '').toLowerCase();
+        const sid = String(identity?.sid ?? '').toLowerCase();
+        const target = String(id ?? '').toLowerCase();
+
+        if (
+            identity?.account_type !== 'application_user' ||
+            !Array.isArray(identity?.roles) ||
+            !identity.roles.includes('root_admin') ||
+            !uuidPattern.test(actor) ||
+            !uuidPattern.test(sid)
+        ) {
+            throw new OcppCredentialForbidden();
+        }
+
+        if (!uuidPattern.test(target)) {
+            throw new OcppCredentialBadRequest('Invalid charger ID');
+        }
+
+        const operationPermission = {
+            view: 'ocpp.credential.view',
+            classify: 'ocpp.identity.update',
+            generate: 'ocpp.credential.generate',
+            rotate: 'ocpp.credential.rotate',
+            revoke: 'ocpp.credential.revoke'
+        }[operation];
+
+        const requiredPermissions = [
+            'charger.view',
+            'ocpp.identity.view',
+            'ocpp.credential.view',
+            operationPermission
+        ];
+
+        if (
+            !Array.isArray(identity.permissions) ||
+            !requiredPermissions.every(
+                permission => identity.permissions.includes(permission)
+            )
+        ) {
+            throw new OcppCredentialForbidden();
+        }
+
+        const payload: Record<string, unknown> = {
+            operation
+        };
+
+        if (operation !== 'view') {
+            if (
+                !body ||
+                typeof body !== 'object' ||
+                Array.isArray(body)
+            ) {
+                throw new OcppCredentialBadRequest('Invalid request');
+            }
+
+            const fields = operation === 'classify'
+                ? ['device_type', 'expected_revision', 'confirm']
+                : ['expected_revision', 'confirm'];
+
+            if (
+                Object.keys(body).length !== fields.length ||
+                !fields.every(
+                    field => Object.prototype.hasOwnProperty.call(body, field)
+                ) ||
+                body.confirm !== true ||
+                typeof body.expected_revision !== 'string' ||
+                !/^[a-f0-9]{64}$/.test(body.expected_revision)
+            ) {
+                throw new OcppCredentialBadRequest(
+                    'Valid revision and explicit confirmation required'
+                );
+            }
+
+            payload.expected_revision = body.expected_revision;
+
+            if (operation === 'classify') {
+                if (!['physical', 'simulator'].includes(body.device_type)) {
+                    throw new OcppCredentialBadRequest('Invalid device type');
+                }
+
+                payload.device_type = body.device_type;
+            }
+        }
+
+        const keyHex = process.env.IAM_SIGNING_KEY_HEX ?? '';
+
+        if (!/^[a-f0-9]{64}$/i.test(keyHex)) {
+            throw new OcppCredentialUnavailable(
+                'Credential service unavailable'
+            );
+        }
+
+        const key = Buffer.from(keyHex, 'hex');
+        let password: string | undefined;
+
+        try {
+            if (operation === 'generate' || operation === 'rotate') {
+                password = ocppCredentialRandom(32).toString('base64url');
+
+                payload.password_hash = await ocppCredentialHash(
+                    password,
+                    {
+                        type: ocppCredentialArgon2id,
+                        memoryCost: 65536,
+                        timeCost: 3,
+                        parallelism: 1,
+                        hashLength: 32
+                    }
+                );
+            }
+
+            const result = await this.db.transaction(async client => {
+                const payloadJson = JSON.stringify(payload);
+
+                const canonical = await client.query(
+                    `SELECT
+                        floor(
+                            extract(epoch FROM clock_timestamp())
+                        )::bigint + 25 AS exp,
+                        encode(
+                            public.digest(
+                                convert_to(($1::jsonb)::text, 'UTF8'),
+                                'sha256'
+                            ),
+                            'hex'
+                        ) AS payload_hash`,
+                    [payloadJson]
+                );
+
+                const exp = String(canonical.rows[0]?.exp ?? '');
+                const payloadHash = String(
+                    canonical.rows[0]?.payload_hash ?? ''
+                );
+
+                if (
+                    !/^[0-9]+$/.test(exp) ||
+                    !/^[a-f0-9]{64}$/.test(payloadHash)
+                ) {
+                    throw new OcppCredentialUnavailable(
+                        'Credential service unavailable'
+                    );
+                }
+
+                const nonce = ocppCredentialUUID();
+
+                const message = [
+                    'inventory:ocpp.credential',
+                    actor,
+                    sid,
+                    exp,
+                    nonce,
+                    target,
+                    payloadHash
+                ].join('|');
+
+                const signature = ocppCredentialHmac('sha256', key)
+                    .update(message, 'utf8')
+                    .digest('hex');
+
+                const response = await client.query(
+                    `SELECT public.dg_ocpp_credential_signed(
+                        $1::uuid,
+                        $2::uuid,
+                        $3::bigint,
+                        $4::text,
+                        $5::uuid,
+                        $6::uuid,
+                        $7::jsonb
+                    ) AS result`,
+                    [
+                        actor,
+                        sid,
+                        exp,
+                        signature,
+                        nonce,
+                        target,
+                        payloadJson
+                    ]
+                );
+
+                const data = response.rows[0]?.result;
+
+                if (
+                    !data ||
+                    data.charger_id !== target ||
+                    !uuidPattern.test(String(data.ocpp_charger_id ?? '')) ||
+                    typeof data.identity !== 'string' ||
+                    !['unclassified', 'physical', 'simulator']
+                        .includes(data.device_type) ||
+                    typeof data.active_credential !== 'boolean' ||
+                    !Number.isSafeInteger(data.last_version) ||
+                    data.last_version < 0 ||
+                    typeof data.revision !== 'string' ||
+                    !/^[a-f0-9]{64}$/.test(data.revision) ||
+                    (
+                        data.active_credential &&
+                        (
+                            !Number.isSafeInteger(data.active_version) ||
+                            data.active_version !== data.last_version ||
+                            data.active_version < 1
+                        )
+                    ) ||
+                    (
+                        !data.active_credential &&
+                        data.active_version !== null
+                    )
+                ) {
+                    throw new OcppCredentialUnavailable(
+                        'Invalid credential service response'
+                    );
+                }
+
+                if (
+                    (
+                        (operation === 'generate' || operation === 'rotate') &&
+                        !data.active_credential
+                    ) ||
+                    (
+                        operation === 'revoke' &&
+                        data.active_credential
+                    ) ||
+                    (
+                        operation === 'classify' &&
+                        data.device_type !== payload.device_type
+                    )
+                ) {
+                    throw new OcppCredentialUnavailable(
+                        'Unexpected credential state'
+                    );
+                }
+
+                // Explicit response allowlist.
+                // Never forward arbitrary database fields.
+
+                return {
+                    charger_id: data.charger_id,
+                    ocpp_charger_id: data.ocpp_charger_id,
+                    identity: data.identity,
+                    device_type: data.device_type,
+                    manual_status: data.manual_status,
+                    connection_status: data.connection_status,
+                    active_credential: data.active_credential,
+                    active_version: data.active_version,
+                    last_version: data.last_version,
+                    revision: data.revision
+                };
+            });
+
+            if (password !== undefined) {
+                return {
+                    ...result,
+                    username: result.identity,
+                    password,
+                    password_display_once: true
+                };
+            }
+
+            return result;
+
+        } catch (error: any) {
+            if (
+                error instanceof OcppCredentialBadRequest ||
+                error instanceof OcppCredentialForbidden ||
+                error instanceof OcppCredentialNotFound ||
+                error instanceof OcppCredentialConflict ||
+                error instanceof OcppCredentialUnavailable
+            ) {
+                throw error;
+            }
+
+            switch (error?.code) {
+                case '42501':
+                    throw new OcppCredentialForbidden();
+
+                case '22023':
+                case '22P02':
+                    throw new OcppCredentialBadRequest(
+                        'Invalid credential request'
+                    );
+
+                case 'P0002':
+                    throw new OcppCredentialNotFound(
+                        'Charger or OCPP identity not found'
+                    );
+
+                case '40001':
+                case '55000':
+                case '23505':
+                case '23503':
+                    throw new OcppCredentialConflict(
+                        'Credential operation conflicts with current charger state'
+                    );
+
+                default:
+                    throw new OcppCredentialUnavailable(
+                        'Credential operation unavailable'
+                    );
+            }
+        } finally {
+            key.fill(0);
+            delete payload.password_hash;
+            password = undefined;
+        }
+    }
+
  constructor(private readonly db:Database){}
  async list(k:Kind,q:any){if(k==='stations')return this.listStations(q);if(k==='chargers')return this.listChargers(q);const c=configs[k],page=Number(q.page??1),limit=Number(q.limit??20);if(!Number.isInteger(page)||page<1||page>1000000||!Number.isInteger(limit)||limit<1||limit>100)throw new BadRequestException('Invalid pagination');const search=typeof q.search==='string'?q.search.slice(0,200):'';const w=c.filter+` AND concat_ws(' ',${c.search}) ILIKE '%'||$1||'%'`;const n=await this.db.query(`SELECT count(*)::int AS total FROM ${k} WHERE ${w}`,[search]);const r=await this.db.query(`SELECT ${c.fields} FROM ${k} WHERE ${w} ORDER BY id LIMIT $2 OFFSET $3`,[search,limit,(page-1)*limit]);return {items:r.rows,page,limit,total:n.rows[0].total,total_pages:Math.ceil(n.rows[0].total/limit)};}
  async chargerConfigurationSnapshot(client:any,id:string){
@@ -147,6 +487,498 @@ export class InventoryService {
  }
 
  // DGCHARGE_SIGNED_STATUS_API_V1
+
+ // DGCHARGE_ACTIVITY_API_V1
+
+ async chargerActivity(r:any,id:string,q:any){
+
+    root(r);
+
+    const requiredPermissions=[
+        'charger.view',
+        'charger.audit.view',
+        'evse.view',
+        'connector.view'
+    ];
+
+    if(
+        r.identity?.account_type!=='application_user' ||
+        !Array.isArray(r.identity?.permissions) ||
+        !requiredPermissions.every(
+            p=>r.identity.permissions.includes(p)
+        )
+    ){
+        throw new ForbiddenException();
+    }
+
+    id=uuid(id).toLowerCase();
+
+    const allowedQuery=[
+        'page','limit','type','from','to'
+    ];
+
+    if(
+        !q ||
+        typeof q!=='object' ||
+        Array.isArray(q) ||
+        Object.keys(q).some(
+            k=>!allowedQuery.includes(k)
+        )
+    ){
+        throw new BadRequestException(
+            'Unsupported activity query'
+        );
+    }
+
+    const positiveInteger=(
+        value:unknown,
+        fallback:number,
+        max:number
+    ):number=>{
+        if(value===undefined)return fallback;
+
+        if(
+            typeof value!=='string' ||
+            !/^[1-9]\d{0,6}$/.test(value)
+        ){
+            throw new BadRequestException(
+                'Invalid pagination'
+            );
+        }
+
+        const n=Number(value);
+
+        if(
+            !Number.isSafeInteger(n) ||
+            n<1 ||
+            n>max
+        ){
+            throw new BadRequestException(
+                'Invalid pagination'
+            );
+        }
+
+        return n;
+    };
+
+    const page=positiveInteger(q.page,1,1000000);
+    const limit=positiveInteger(q.limit,20,100);
+
+    const type=q.type===undefined?'all':q.type;
+
+    if(
+        typeof type!=='string' ||
+        !['all','metadata','hardware','status'].includes(type)
+    ){
+        throw new BadRequestException(
+            'Invalid activity type'
+        );
+    }
+
+    const validDate=(value:unknown):string|null=>{
+        if(value===undefined)return null;
+
+        if(
+            typeof value!=='string' ||
+            !/^\d{4}-\d{2}-\d{2}$/.test(value) ||
+            value.slice(0,4)==='0000'
+        ){
+            throw new BadRequestException(
+                'Date must use YYYY-MM-DD'
+            );
+        }
+
+        const d=new Date(value+'T00:00:00.000Z');
+
+        if(
+            !Number.isFinite(d.getTime()) ||
+            d.toISOString().slice(0,10)!==value
+        ){
+            throw new BadRequestException(
+                'Invalid activity date'
+            );
+        }
+
+        return value;
+    };
+
+    const from=validDate(q.from);
+    const to=validDate(q.to);
+
+    if(from&&to&&from>to){
+        throw new BadRequestException(
+            'Invalid activity date range'
+        );
+    }
+
+    type ActivityValue=string|number|boolean|null;
+
+    type ActivityChange={
+        field:string;
+        previous:ActivityValue;
+        current:ActivityValue;
+        entity_type?:string;
+        entity_id?:string;
+        operation?:'added'|'removed'|'modified';
+    };
+
+    const asObject=(
+        value:unknown
+    ):Record<string,unknown>=>{
+        if(
+            value===null ||
+            typeof value!=='object' ||
+            Array.isArray(value)
+        ){
+            throw new EditChargerUnavailable(
+                'Activity history unavailable'
+            );
+        }
+
+        return value as Record<string,unknown>;
+    };
+
+    const scalar=(
+        value:unknown
+    ):ActivityValue=>{
+        if(value===null||value===undefined)return null;
+
+        if(typeof value==='string'&&value.length<=2000){
+            return value;
+        }
+
+        if(
+            typeof value==='number' &&
+            Number.isFinite(value)
+        ){
+            return value;
+        }
+
+        if(typeof value==='boolean'){
+            return value;
+        }
+
+        throw new EditChargerUnavailable(
+            'Activity history unavailable'
+        );
+    };
+
+    const uuidPattern=
+        /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+    const metadataFields=[
+        'charger_name',
+        'vendor',
+        'model',
+        'serial_number',
+        'installed_at',
+        'max_power_kw'
+    ];
+
+    const hardwareSpecs=[
+        {
+            key:'evses',
+            entity:'evse',
+            identity:'id',
+            fields:['evse_number']
+        },
+        {
+            key:'connectors',
+            entity:'connector',
+            identity:'id',
+            fields:[
+                'connector_number',
+                'connector_type',
+                'power_type',
+                'max_power_kw',
+                'ocpp_connector_id'
+            ]
+        },
+        {
+            key:'mappings',
+            entity:'mapping',
+            identity:'connector_id',
+            fields:[
+                'evse_id',
+                'evse_connector_number'
+            ]
+        }
+    ];
+
+    const compareHardware=(
+        oldData:Record<string,unknown>,
+        newData:Record<string,unknown>
+    ):ActivityChange[]=>{
+
+        const changes:ActivityChange[]=[];
+
+        for(const spec of hardwareSpecs){
+
+            const indexRows=(
+                value:unknown
+            ):Map<string,Record<string,unknown>>=>{
+
+                if(!Array.isArray(value)){
+                    throw new EditChargerUnavailable(
+                        'Activity history unavailable'
+                    );
+                }
+
+                const indexed=
+                    new Map<string,Record<string,unknown>>();
+
+                for(const item of value){
+
+                    const row=asObject(item);
+                    const rawKey=row[spec.identity];
+
+                    if(
+                        typeof rawKey!=='string' ||
+                        !uuidPattern.test(rawKey)
+                    ){
+                        throw new EditChargerUnavailable(
+                            'Activity history unavailable'
+                        );
+                    }
+
+                    const key=rawKey.toLowerCase();
+
+                    if(indexed.has(key)){
+                        throw new EditChargerUnavailable(
+                            'Activity history unavailable'
+                        );
+                    }
+
+                    indexed.set(key,row);
+                }
+
+                return indexed;
+            };
+
+            const before=indexRows(oldData[spec.key]);
+            const after=indexRows(newData[spec.key]);
+
+            const ids=[
+                ...new Set([
+                    ...before.keys(),
+                    ...after.keys()
+                ])
+            ].sort();
+
+            for(const entityId of ids){
+
+                const previous=before.get(entityId);
+                const current=after.get(entityId);
+
+                const operation:
+                    'added'|'removed'|'modified'=
+                    !previous?'added':
+                    !current?'removed':'modified';
+
+                if(operation!=='modified'){
+                    changes.push({
+                        field:'existence',
+                        entity_type:spec.entity,
+                        entity_id:entityId,
+                        operation,
+                        previous:previous?'present':null,
+                        current:current?'present':null
+                    });
+                }
+
+                for(const field of spec.fields){
+
+                    const a=scalar(previous?.[field]);
+                    const b=scalar(current?.[field]);
+
+                    if(a!==b){
+                        changes.push({
+                            field,
+                            entity_type:spec.entity,
+                            entity_id:entityId,
+                            operation,
+                            previous:a,
+                            current:b
+                        });
+                    }
+                }
+            }
+        }
+
+        return changes;
+    };
+
+    return this.db.transaction(async client=>{
+
+        await client.query(
+            'SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY'
+        );
+
+        await client.query(
+            "SET LOCAL TIME ZONE 'UTC'"
+        );
+
+        const exists=await client.query(`
+            SELECT c.id
+            FROM public.chargers c
+            JOIN public.stations s
+                ON s.id=c.station_id
+            WHERE c.id=$1::uuid
+            AND c.deleted_at IS NULL
+            AND s.deleted_at IS NULL
+        `,[id]);
+
+        if(exists.rows.length!==1){
+            throw new NotFoundException(
+                'Charger not found'
+            );
+        }
+
+        const baseWhere=`
+            a.entity_type='chargers'
+            AND a.entity_id=$1::uuid
+            AND a.action IN (
+                'chargers.metadata.update',
+                'chargers.hardware.update',
+                'chargers.status.update'
+            )
+            AND (
+                $2::date IS NULL
+                OR a.created_at >= (
+                    $2::date::timestamp
+                    AT TIME ZONE 'Asia/Yangon'
+                )
+            )
+            AND (
+                $3::date IS NULL
+                OR a.created_at < (
+                    ($3::date+1)::timestamp
+                    AT TIME ZONE 'Asia/Yangon'
+                )
+            )
+        `;
+
+        const summaryResult=await client.query(`
+            SELECT
+                count(*) FILTER (
+                    WHERE a.action='chargers.metadata.update'
+                )::int AS metadata,
+                count(*) FILTER (
+                    WHERE a.action='chargers.hardware.update'
+                )::int AS hardware,
+                count(*) FILTER (
+                    WHERE a.action='chargers.status.update'
+                )::int AS status,
+                count(*)::int AS total
+            FROM public.audit_logs a
+            WHERE ${baseWhere}
+        `,[id,from,to]);
+
+        const summary=summaryResult.rows[0];
+
+        const total:number=
+            type==='all'?summary.total:
+            type==='metadata'?summary.metadata:
+            type==='hardware'?summary.hardware:
+            summary.status;
+
+        const result=await client.query(`
+            SELECT
+                a.id,
+                a.action,
+                u.username AS actor_username,
+                to_jsonb(a.created_at) #>> '{}'
+                    AS created_at,
+                a.old_values,
+                a.new_values
+            FROM public.audit_logs a
+            LEFT JOIN public.users u
+                ON u.id=a.actor_user_id
+            WHERE ${baseWhere}
+            AND (
+                $4::text='all'
+                OR a.action=(
+                    'chargers.'||$4::text||'.update'
+                )
+            )
+            ORDER BY
+                a.created_at DESC NULLS LAST,
+                a.id DESC
+            LIMIT $5
+            OFFSET $6
+        `,[
+            id,
+            from,
+            to,
+            type,
+            limit,
+            (page-1)*limit
+        ]);
+
+        const items=result.rows.map(row=>{
+
+            const activityType=
+                row.action==='chargers.metadata.update'
+                    ?'metadata':
+                row.action==='chargers.hardware.update'
+                    ?'hardware':
+                    'status';
+
+            const before=asObject(row.old_values);
+            const after=asObject(row.new_values);
+
+            let changes:ActivityChange[]=[];
+
+            if(activityType==='hardware'){
+
+                changes=compareHardware(before,after);
+
+            }else{
+
+                const fields=
+                    activityType==='status'
+                        ?['manual_status']
+                        :metadataFields;
+
+                for(const field of fields){
+
+                    const previous=scalar(before[field]);
+                    const current=scalar(after[field]);
+
+                    if(previous!==current){
+                        changes.push({
+                            field,
+                            previous,
+                            current
+                        });
+                    }
+                }
+            }
+
+            return {
+                id:row.id,
+                type:activityType,
+                action:row.action,
+                actor:{
+                    username:scalar(row.actor_username)
+                },
+                created_at:row.created_at,
+                changes
+            };
+        });
+
+        return {
+            items,
+            pagination:{
+                page,
+                limit,
+                total,
+                total_pages:Math.ceil(total/limit)
+            },
+            summary
+        };
+    });
+ }
 
  async chargerStatusSnapshot(id:string){
     const result=await this.db.query(`
@@ -1613,12 +2445,12 @@ export class StationsController {
  @Delete(':id') @RequirePermissions('station.delete') remove(@Req() r:any,@Param('id',ParseUUIDPipe) id:string,@Body() b:any){return this.s.hardDelete('stations',id,root(r),b);}
  @Patch(':id/photos/:item') @RequirePermissions('station.update') patch_photos(@Req() r:any,@Param('id',ParseUUIDPipe) id:string,@Param('item',ParseUUIDPipe) item:string,@Body() b:any){return this.s.editExtra(id,item,root(r),'photos',b,false);}
  @Delete(':id/photos/:item') @RequirePermissions('station.update') delete_photos(@Req() r:any,@Param('id',ParseUUIDPipe) id:string,@Param('item',ParseUUIDPipe) item:string,@Body() b:any){return this.s.editExtra(id,item,root(r),'photos',b,true);}
- @Delete(':id/tariffs/:item') @RequirePermissions('tariff.update') cancel(@Req() r:any,@Param('id',ParseUUIDPipe) id:string,@Param('item',ParseUUIDPipe) item:string,@Body() b:any){return this.s.cancelAssignment('station',id,item,root(r),b);}
+ @Delete(':id/tariffs/:item') @RequirePermissions('tariff.update') cancel(@Req() r:any,@Param('id',ParseUUIDPipe) id:string,@Param('item',ParseUUIDPipe) item:string,@Body() b:any){root(r);throw new TariffLegacyConflictException('Use signed tariff assignment endpoint');}
  @Get(':id/photos') @RequirePermissions('station.view') photos(@Req() r:any,@Param('id',ParseUUIDPipe) id:string){root(r);return this.s.stationDetails(id,'photos');}
  @Post(':id/photos') @RequirePermissions('station.update') add_photos(@Req() r:any,@Param('id',ParseUUIDPipe) id:string,@Body() b:any){return this.s.stationExtra(id,root(r),'photos',b);}
  @Patch(':id/location') @RequirePermissions('station.update') location(@Req() r:any,@Param('id',ParseUUIDPipe) id:string,@Body() b:any){return this.s.location(id,root(r),b);}
  @Get(':id/tariffs') @RequirePermissions('tariff.view') assignments(@Req() r:any,@Param('id',ParseUUIDPipe) id:string){root(r);return this.s.assignments('station',id);}
- @Post(':id/tariffs') @RequirePermissions('tariff.update') assign(@Req() r:any,@Param('id',ParseUUIDPipe) id:string,@Body() b:any){return this.s.assign('station',id,root(r),b);}
+ @Post(':id/tariffs') @RequirePermissions('tariff.update') assign(@Req() r:any,@Param('id',ParseUUIDPipe) id:string,@Body() b:any){root(r);throw new TariffLegacyConflictException('Use signed tariff assignment endpoint');}
  @Get() @RequirePermissions('station.view') list(@Req() r:any,@Query() q:any){root(r);return this.s.list('stations',q);}
  @Patch(':id/status') @RequirePermissions('station.update') lifecycle(@Req() r:any,@Param('id',ParseUUIDPipe) id:string,@Body() b:any){return this.s.lifecycle('stations',id,root(r),b);}
  @Patch(':id') @RequirePermissions('station.update') update(@Req() r:any,@Param('id',ParseUUIDPipe) id:string,@Body() b:any){return this.s.update('stations',id,root(r),b);}
@@ -1628,6 +2460,85 @@ export class StationsController {
 }
 @Controller('chargers') @UseGuards(AuthenticationGuard,PermissionGuard)
 export class ChargersController {
+
+    @Get(':id/ocpp-credential')
+    @OcppCredentialHeader('Cache-Control', 'no-store')
+    @RequirePermissions(
+        'charger.view',
+        'ocpp.identity.view',
+        'ocpp.credential.view'
+    )
+    getOcppCredential(
+        @Req() r: any,
+        @Param('id', ParseUUIDPipe) id: string
+    ) {
+        return this.s.ocppCredentialOperation(r, id, 'view');
+    }
+
+    @Patch(':id/ocpp-device-type')
+    @OcppCredentialHeader('Cache-Control', 'no-store')
+    @RequirePermissions(
+        'charger.view',
+        'ocpp.identity.view',
+        'ocpp.credential.view',
+        'ocpp.identity.update'
+    )
+    classifyOcppDevice(
+        @Req() r: any,
+        @Param('id', ParseUUIDPipe) id: string,
+        @Body() body: any
+    ) {
+        return this.s.ocppCredentialOperation(r, id, 'classify', body);
+    }
+
+    @Post(':id/ocpp-credential/generate')
+    @OcppCredentialHeader('Cache-Control', 'no-store')
+    @RequirePermissions(
+        'charger.view',
+        'ocpp.identity.view',
+        'ocpp.credential.view',
+        'ocpp.credential.generate'
+    )
+    generateOcppCredential(
+        @Req() r: any,
+        @Param('id', ParseUUIDPipe) id: string,
+        @Body() body: any
+    ) {
+        return this.s.ocppCredentialOperation(r, id, 'generate', body);
+    }
+
+    @Post(':id/ocpp-credential/rotate')
+    @OcppCredentialHeader('Cache-Control', 'no-store')
+    @RequirePermissions(
+        'charger.view',
+        'ocpp.identity.view',
+        'ocpp.credential.view',
+        'ocpp.credential.rotate'
+    )
+    rotateOcppCredential(
+        @Req() r: any,
+        @Param('id', ParseUUIDPipe) id: string,
+        @Body() body: any
+    ) {
+        return this.s.ocppCredentialOperation(r, id, 'rotate', body);
+    }
+
+    @Post(':id/ocpp-credential/revoke')
+    @OcppCredentialHeader('Cache-Control', 'no-store')
+    @RequirePermissions(
+        'charger.view',
+        'ocpp.identity.view',
+        'ocpp.credential.view',
+        'ocpp.credential.revoke'
+    )
+    revokeOcppCredential(
+        @Req() r: any,
+        @Param('id', ParseUUIDPipe) id: string,
+        @Body() body: any
+    ) {
+        return this.s.ocppCredentialOperation(r, id, 'revoke', body);
+    }
+
  constructor(private readonly s:InventoryService){}
 
  @Get(':id/configure')
@@ -1676,6 +2587,21 @@ export class ChargersController {
   return this.s.chargerHardware(id);
  }
 
+ @Get(':id/activity')
+ @RequirePermissions(
+    'charger.view',
+    'charger.audit.view',
+    'evse.view',
+    'connector.view'
+ )
+ getActivity(
+    @Req() r:any,
+    @Param('id',ParseUUIDPipe) id:string,
+    @Query() q:any
+ ){
+    return this.s.chargerActivity(r,id,q);
+ }
+
  @Get(':id/status')
  @RequirePermissions('charger.view')
  getStatus(
@@ -1717,10 +2643,10 @@ export class EvsesController {
 export class ConnectorsController {
  constructor(private readonly s:InventoryService){}
  @Delete(':id') @RequirePermissions('connector.delete') remove(@Req() r:any,@Param('id',ParseUUIDPipe) id:string,@Body() b:any){root(r);throw new EditChargerConflict('Use Edit Charger Configuration API');}
- @Delete(':id/tariffs/:item') @RequirePermissions('tariff.update') cancel(@Req() r:any,@Param('id',ParseUUIDPipe) id:string,@Param('item',ParseUUIDPipe) item:string,@Body() b:any){return this.s.cancelAssignment('connector',id,item,root(r),b);}
+ @Delete(':id/tariffs/:item') @RequirePermissions('tariff.update') cancel(@Req() r:any,@Param('id',ParseUUIDPipe) id:string,@Param('item',ParseUUIDPipe) item:string,@Body() b:any){root(r);throw new TariffLegacyConflictException('Use signed tariff assignment endpoint');}
  @Patch(':id/hardware') @RequirePermissions('connector.create') hardware(@Req() r:any,@Param('id',ParseUUIDPipe) id:string,@Body() b:any){root(r);throw new EditChargerConflict('Use Edit Charger Configuration API');}
  @Get(':id/tariffs') @RequirePermissions('tariff.view') assignments(@Req() r:any,@Param('id',ParseUUIDPipe) id:string){root(r);return this.s.assignments('connector',id);}
- @Post(':id/tariffs') @RequirePermissions('tariff.update') assign(@Req() r:any,@Param('id',ParseUUIDPipe) id:string,@Body() b:any){return this.s.assign('connector',id,root(r),b);}
+ @Post(':id/tariffs') @RequirePermissions('tariff.update') assign(@Req() r:any,@Param('id',ParseUUIDPipe) id:string,@Body() b:any){root(r);throw new TariffLegacyConflictException('Use signed tariff assignment endpoint');}
  @Get() @RequirePermissions('connector.view') list(@Req() r:any,@Query() q:any){root(r);return this.s.list('connectors',q);}
  @Get(':id') @RequirePermissions('connector.view') detail(@Req() r:any,@Param('id',ParseUUIDPipe) id:string){root(r);return this.s.detail('connectors',id);}
  @Post() @RequirePermissions('connector.create') create(@Req() r:any,@Body() b:any){root(r);throw new EditChargerConflict('Use Charger Configuration API');}

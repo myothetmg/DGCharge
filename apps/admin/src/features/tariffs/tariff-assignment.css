@@ -1,0 +1,181 @@
+.dg-tariff-assignment {
+    margin: 18px 0;
+    padding: 18px;
+    border: 1px solid #dce5eb;
+    border-radius: 12px;
+    background: #fff;
+    color: #17334d;
+    min-width: 0;
+}
+
+.dg-tariff-assignment .dg-ta-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 14px;
+}
+
+.dg-tariff-assignment h3,
+.dg-tariff-assignment h4 {
+    color: #17334d;
+    margin: 0 0 12px;
+}
+
+.dg-tariff-assignment .dg-ta-header h3 {
+    margin: 0;
+}
+
+.dg-ta-current,
+.dg-ta-effective {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 14px;
+    margin-bottom: 12px;
+    border: 1px solid #dce5eb;
+    border-radius: 9px;
+    background: #f7f9fc;
+    overflow-wrap: anywhere;
+}
+
+.dg-ta-effective {
+    background: #edf8f6;
+    border-color: #b7ddd5;
+}
+
+.dg-ta-effective strong {
+    color: #087f75;
+    font-size: 23px;
+}
+
+.dg-ta-current span,
+.dg-ta-effective span,
+.dg-ta-current small,
+.dg-ta-effective small {
+    font-size: 13px;
+}
+
+.dg-ta-controls {
+    display: grid;
+    gap: 12px;
+    margin: 14px 0 20px;
+}
+
+.dg-ta-controls label {
+    display: grid;
+    gap: 7px;
+    font-weight: 600;
+    font-size: 13px;
+}
+
+.dg-ta-controls select {
+    width: 100%;
+    min-width: 0;
+    padding: 10px 12px;
+    border: 1px solid #ccd9e2;
+    border-radius: 7px;
+    color: #17334d;
+    background: white;
+}
+
+.dg-ta-buttons,
+.dg-ta-pagination {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.dg-tariff-assignment button {
+    border: 1px solid #ccd9e2;
+    border-radius: 7px;
+    padding: 8px 13px;
+    cursor: pointer;
+    font-size: 13px;
+}
+
+.dg-tariff-assignment button.iam-primary {
+    background: #087f75;
+    color: white;
+    border-color: #087f75;
+}
+
+.dg-tariff-assignment button:disabled {
+    opacity: .5;
+    cursor: not-allowed;
+}
+
+.dg-ta-confirm {
+    padding: 16px;
+    margin: 12px 0 18px;
+    border: 1px solid #c9d9e3;
+    border-radius: 9px;
+    background: #f4f7fa;
+}
+
+.dg-ta-warning {
+    color: #9b3428;
+    background: #fff5f2;
+    padding: 12px;
+    border-radius: 7px;
+}
+
+.dg-ta-pagination {
+    justify-content: flex-end;
+    margin-top: 12px;
+    font-size: 13px;
+}
+
+.dg-tariff-assignment .iam-table-wrap {
+    overflow-x: auto;
+}
+
+.dg-tariff-assignment table {
+    width: 100%;
+    font-size: 12px;
+}
+
+.dg-tariff-assignment td,
+.dg-tariff-assignment th {
+    padding: 9px;
+    white-space: nowrap;
+}
+/* DGCHARGE_TARIFF_UI_R03 */
+
+.dg-ta-controls input[type="number"] {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 12px 14px;
+    border: 1px solid #b7cbd8;
+    border-radius: 8px;
+    background: #f7fbfc;
+    color: #102b42;
+    font-size: 20px;
+    font-weight: 600;
+}
+
+.dg-ta-current b {
+    color: #087f75;
+    font-size: 20px;
+    font-variant-numeric: tabular-nums;
+}
+
+.dg-gc-editor .dg-tariff-assignment {
+    border: 0;
+    padding: 0;
+    margin: 0;
+}
+
+.dg-gc-editor .dg-ta-header h3 {
+    display: none;
+}
+
+.dg-gc-editor .dg-ta-header {
+    justify-content: flex-end;
+}
+
+.dg-gc-editor .dg-ta-confirm {
+    border-color: #b7ddd5;
+    background: #edf8f6;
+}
