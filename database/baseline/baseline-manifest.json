@@ -1,0 +1,17 @@
+{
+    "version":  "1.0",
+    "created_at":  "2026-12-26T20:30:41.4792105+06:30",
+    "database":  "dgcharge",
+    "host":  "127.0.0.1",
+    "port":  5432,
+    "system_identifier":  "7721773128836526484",
+    "public_tables":  160,
+    "schema_only":  true,
+    "schema_file":  "000-consolidated-schema.sql",
+    "sha256":  "A4E875AE0699AAF7CD09A6FB25ADFE3A1AA8F125FB9A5BB0D3DD61ACA270C4CD",
+    "database_changed":  false,
+    "restore_tested":  false,
+    "git_review_required":  true,
+    "canonical_migration_chain_complete":  false,
+    "recovery":  "D:\\DGCharge-Recovery\\stage0602-0603-20261226-203031004"
+}

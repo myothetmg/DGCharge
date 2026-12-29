@@ -1,0 +1,110 @@
+# DGCharge - Git Ignore
+
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build outputs
+dist/
+build/
+.next/
+out/
+.expo/
+*.tsbuildinfo
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+!.env.*.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+.npmrc
+secrets/
+credentials/
+
+# Database and source backups
+backups/
+backup/
+*.backup
+*.backup-*
+*.backup.*
+*.bak
+*.dump
+*.sql.gz
+
+# Runtime storage
+storage/
+uploads/
+logs/
+*.log
+*.pid
+
+# Testing and temporary files
+coverage/
+.nyc_output/
+test-results/
+playwright-report/
+tests/rc52-upload/
+tmp/
+temp/
+.cache/
+
+# Release archives
+*.zip
+*.7z
+*.rar
+*.tar.gz
+
+# IDE and operating system
+.vs/
+.idea/
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Temporary editor files
+*.swp
+*.swo
+*~
+
+
+# BEGIN DGCHARGE DEVELOPMENT SECURITY
+
+# Credentials and environment configuration
+.env
+.env.*
+!.env.example
+!.env.*.example
+
+# Dependencies and generated output
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+
+# Local development artifacts
+/storage/
+/backups/
+*.log
+*.dump
+*.backup
+*.bak
+*.zip
+
+# Sensitive material
+*.pem
+*.key
+*.pfx
+*.p12
+*.crt
+*.secret
+
+# Database baseline requires security review
+/database/baseline/000-consolidated-schema.sql
+
+# END DGCHARGE DEVELOPMENT SECURITY

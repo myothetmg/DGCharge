@@ -122,3 +122,469 @@
 @media(max-width:600px){
  .dg-admin .dg-charger-dialog .dg-port-ids,.dg-admin .dg-charger-dialog .dg-port-specs {grid-template-columns:minmax(0,1fr)!important}
 }
+
+/* DGCHARGE_STATION_GROUPS_V1 */
+.dg-admin .dg-station-groups{display:grid;gap:12px;min-width:0}
+.dg-admin .dg-group-controls{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.dg-admin .dg-station-group{border:1px solid #cbd5e1;border-radius:10px;min-width:0}
+.dg-admin button.dg-station-heading{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:#081d31;color:#fff;border:0;border-radius:9px;padding:12px 14px;white-space:normal}
+.dg-admin .dg-station-heading strong{flex:1;overflow-wrap:anywhere}
+.dg-admin .dg-station-heading span{font-size:12px;white-space:nowrap}
+.dg-admin .dg-compact-chargers{margin:0;overflow-x:auto}
+.dg-admin .dg-compact-chargers table{width:100%;min-width:760px}
+.dg-admin .dg-compact-chargers th,.dg-admin .dg-compact-chargers td{padding:8px 10px;font-size:13px}
+.dg-admin .dg-charger-actions summary{cursor:pointer;list-style:none;display:flex;justify-content:center;padding:4px}
+.dg-admin .dg-charger-actions summary::-webkit-details-marker{display:none}
+.dg-admin .dg-charger-actions button{display:flex;align-items:center;gap:6px;white-space:nowrap;margin-top:4px}
+
+
+/* DGCHARGE_STATION_GROUPS_V2 */
+
+.dg-admin .dg-station-groups {
+    gap: 10px;
+}
+
+.dg-admin .dg-station-groups .dg-station-group {
+    padding: 0 !important;
+    margin: 0;
+    background: #ffffff !important;
+    border: 1px solid #dbe3ea;
+    border-radius: 8px;
+    min-width: 0;
+}
+
+.dg-admin .dg-station-group button.dg-station-heading {
+    background: #081d31 !important;
+    color: #ffffff !important;
+    min-height: 42px !important;
+    padding: 9px 12px !important;
+    border-radius: 7px 7px 0 0;
+    box-shadow: none;
+}
+
+.dg-admin .dg-station-group button.dg-station-heading[aria-expanded="false"] {
+    border-radius: 7px;
+}
+
+.dg-admin .dg-station-heading > svg {
+    flex-shrink: 0;
+}
+
+.dg-admin .dg-station-heading .dg-station-counts {
+    color: #dce9ee;
+    font-size: 12px;
+    font-weight: 400;
+    line-height: 1.5;
+}
+
+.dg-admin .dg-station-group .dg-compact-chargers {
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0;
+    border-radius: 0 0 7px 7px;
+    overflow-x: auto;
+}
+
+.dg-admin .dg-compact-chargers table {
+    border-collapse: collapse;
+    border-spacing: 0;
+}
+
+.dg-admin .dg-compact-chargers thead th {
+    height: 36px !important;
+    padding: 7px 10px !important;
+    background: #f8fafc;
+    vertical-align: middle;
+    font-size: 12px;
+}
+
+.dg-admin .dg-compact-chargers tbody tr {
+    height: 48px !important;
+}
+
+.dg-admin .dg-compact-chargers tbody td {
+    height: 48px !important;
+    padding: 6px 10px !important;
+    box-sizing: border-box;
+    vertical-align: middle;
+    font-size: 13px;
+    border-bottom: 1px solid #e5eaf0;
+}
+
+.dg-admin .dg-compact-chargers tbody tr:nth-child(odd) {
+    background: #f8fafc;
+}
+
+.dg-admin .dg-compact-chargers tbody tr:nth-child(even) {
+    background: #ffffff;
+}
+
+.dg-admin .dg-compact-chargers tbody tr:hover {
+    background: #edf6f7;
+}
+
+.dg-admin .dg-compact-chargers tbody td:nth-child(2) {
+    color: #007878;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.dg-admin .dg-compact-chargers .dg-charger-actions {
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    min-width: 0 !important;
+}
+
+.dg-admin .dg-charger-actions > summary {
+    display: flex !important;
+    align-items: center;
+    justify-content: center;
+    width: 32px !important;
+    min-width: 32px !important;
+    height: 32px !important;
+    min-height: 32px !important;
+    padding: 0 !important;
+    margin: 0 auto !important;
+    box-sizing: border-box;
+    background: transparent !important;
+    color: #334155 !important;
+    border: 1px solid transparent !important;
+    border-radius: 6px !important;
+    box-shadow: none !important;
+}
+
+.dg-admin .dg-charger-actions > summary:hover,
+.dg-admin .dg-charger-actions[open] > summary {
+    background: #e2e8f0 !important;
+    color: #081d31 !important;
+    border-color: #cbd5e1 !important;
+}
+
+.dg-admin .dg-charger-actions > summary:focus-visible {
+    outline: 2px solid #008b8b;
+    outline-offset: 2px;
+}
+
+.dg-admin .dg-charger-actions > summary svg {
+    color: inherit !important;
+    stroke: currentColor !important;
+    flex-shrink: 0;
+}
+
+.dg-admin .dg-charger-actions > button {
+    min-height: 32px !important;
+    padding: 6px 10px !important;
+    background: #ffffff !important;
+    color: #334155 !important;
+    border: 1px solid #cbd5e1 !important;
+    border-radius: 6px;
+    font-size: 12px;
+}
+
+.dg-admin .dg-charger-actions > button:hover {
+    background: #e0f3f3 !important;
+    color: #007878 !important;
+}
+
+.dg-admin .dg-group-controls {
+    gap: 6px;
+}
+
+.dg-admin .dg-group-controls > button {
+    min-height: 32px !important;
+    padding: 5px 12px !important;
+    font-size: 12px !important;
+    border-radius: 6px !important;
+}
+
+@media(max-width: 760px) {
+    .dg-admin .dg-station-heading {
+        flex-wrap: wrap;
+    }
+
+    .dg-admin .dg-station-heading .dg-station-counts {
+        flex-basis: 100%;
+        padding-left: 28px;
+        white-space: normal;
+    }
+}
+
+
+/* DGCHARGE_DIRECT_ACTIONS_V1 */
+
+.dg-admin .dg-compact-chargers .dg-direct-actions {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    white-space: nowrap;
+}
+
+.dg-admin .dg-direct-actions button.dg-action-button {
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 32px;
+    width: 32px !important;
+    min-width: 32px !important;
+    height: 32px !important;
+    min-height: 32px !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    box-sizing: border-box;
+    border: 1px solid #cbd5e1 !important;
+    border-radius: 6px !important;
+    background: #ffffff !important;
+    box-shadow: none !important;
+    cursor: pointer;
+    transition: background-color .15s, border-color .15s;
+}
+
+.dg-admin .dg-direct-actions button.dg-action-edit {
+    color: #007878 !important;
+}
+
+.dg-admin .dg-direct-actions button.dg-action-edit:hover:not(:disabled) {
+    background: #e0f3f3 !important;
+    border-color: #008b8b !important;
+}
+
+.dg-admin .dg-direct-actions button.dg-action-button:focus-visible {
+    outline: 2px solid #008b8b;
+    outline-offset: 2px;
+}
+
+.dg-admin .dg-direct-actions button.dg-action-button:disabled {
+    opacity: .45;
+    cursor: not-allowed;
+}
+
+.dg-admin .dg-direct-actions button.dg-action-button svg {
+    color: inherit !important;
+    stroke: currentColor !important;
+    flex-shrink: 0;
+}
+
+
+/* DGCHARGE_STATUS_ACTIONS_V1 */
+
+.dg-admin .dg-direct-actions {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    white-space: nowrap;
+}
+
+.dg-admin .dg-action-enable {
+    color: #15803d;
+}
+
+.dg-admin .dg-action-disable {
+    color: #dc2626;
+}
+
+.dg-admin .dg-action-maintenance {
+    color: #b45309;
+}
+
+.dg-admin .dg-action-power:disabled,
+.dg-admin .dg-action-maintenance:disabled {
+    opacity: .45;
+    cursor: not-allowed;
+    background: #f8fafc;
+}
+
+.dg-admin .dg-ocpp-connection {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 500;
+    white-space: nowrap;
+    color: #64748b;
+}
+
+.dg-admin .dg-ocpp-connection i {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #94a3b8;
+    flex-shrink: 0;
+}
+
+.dg-admin .dg-ocpp-connection.connected {
+    color: #15803d;
+}
+
+.dg-admin .dg-ocpp-connection.connected i {
+    background: #16a34a;
+}
+
+.dg-admin .dg-ocpp-connection.disconnected i {
+    background: #94a3b8;
+}
+
+.dg-admin .dg-ocpp-connection.unknown {
+    color: #b45309;
+}
+
+.dg-admin .dg-ocpp-connection.unknown i {
+    background: #d97706;
+}
+
+/* DGCHARGE_STATUS_ACTIVATION_V1 */
+
+.dg-admin .dg-status-dialog {
+    display:grid;
+    gap:14px;
+    min-width:0;
+}
+
+.dg-admin .dg-status-dialog-heading {
+    display:flex;
+    align-items:center;
+    gap:12px;
+    color:#081d31;
+}
+
+.dg-admin .dg-status-dialog-heading > svg {
+    color:#008b8b;
+    flex-shrink:0;
+}
+
+.dg-admin .dg-status-dialog-heading > div {
+    display:grid;
+    gap:4px;
+}
+
+.dg-admin .dg-status-dialog-heading small,
+.dg-admin .dg-status-transition small {
+    color:#64748b;
+    font-size:12px;
+}
+
+.dg-admin .dg-status-transition {
+    display:grid;
+    grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);
+    align-items:center;
+    gap:10px;
+}
+
+.dg-admin .dg-status-transition > div {
+    display:grid;
+    gap:6px;
+    border:1px solid #cbd5e1;
+    border-radius:8px;
+    background:#f8fafc;
+    padding:12px;
+    text-align:center;
+}
+
+.dg-admin .dg-status-transition > span {
+    color:#64748b;
+    font-size:20px;
+}
+
+.dg-admin .dg-status-transition strong.enabled {
+    color:#15803d;
+}
+
+.dg-admin .dg-status-transition strong.disabled {
+    color:#b91c1c;
+}
+
+.dg-admin .dg-status-transition strong.maintenance {
+    color:#b45309;
+}
+
+.dg-admin .dg-status-connection {
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:8px;
+    font-size:13px;
+}
+
+.dg-admin .dg-status-warning {
+    display:flex;
+    align-items:flex-start;
+    gap:8px;
+    background:#fff7ed;
+    border:1px solid #fed7aa;
+    color:#9a3412;
+    border-radius:6px;
+    padding:10px;
+    font-size:13px;
+    line-height:1.6;
+}
+
+.dg-admin .dg-status-warning svg {
+    flex-shrink:0;
+    margin-top:2px;
+}
+
+.dg-admin .dg-status-note {
+    color:#475569;
+    font-size:12px;
+    margin:0;
+    line-height:1.5;
+}
+
+.dg-admin .dg-status-error {
+    background:#fef2f2;
+    color:#b91c1c;
+    border:1px solid #fecaca;
+    border-radius:6px;
+    padding:10px;
+    margin:0;
+    overflow-wrap:anywhere;
+}
+
+.dg-admin .dg-status-dialog footer {
+    display:flex;
+    justify-content:flex-end;
+    gap:10px;
+    padding-top:12px;
+    border-top:1px solid #e2e8f0;
+}
+
+.dg-admin .dg-status-dialog button.dg-status-confirm {
+    background:#008b8b!important;
+    border-color:#008b8b!important;
+    color:#fff!important;
+}
+
+.dg-admin .dg-status-dialog button.dg-status-confirm.disabled {
+    background:#b91c1c!important;
+    border-color:#b91c1c!important;
+}
+
+.dg-admin .dg-status-dialog button.dg-status-confirm.maintenance {
+    background:#b45309!important;
+    border-color:#b45309!important;
+}
+
+.dg-admin .dg-status-dialog button:disabled {
+    opacity:.45;
+    cursor:not-allowed;
+}
+
+.dg-admin .dg-direct-actions button.dg-action-enable:hover:not(:disabled) {
+    background:#f0fdf4!important;
+    border-color:#15803d!important;
+}
+
+.dg-admin .dg-direct-actions button.dg-action-disable:hover:not(:disabled) {
+    background:#fef2f2!important;
+    border-color:#dc2626!important;
+}
+
+.dg-admin .dg-direct-actions button.dg-action-maintenance:hover:not(:disabled) {
+    background:#fffbeb!important;
+    border-color:#b45309!important;
+}

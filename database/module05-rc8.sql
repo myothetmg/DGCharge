@@ -1,0 +1,12 @@
+BEGIN;
+CREATE EXTENSION IF NOT EXISTS btree_gist;
+ALTER TABLE station_tariffs ADD CONSTRAINT dg_rc8_station_interval CHECK (effective_from IS NOT NULL AND (effective_to IS NULL OR effective_to>effective_from));
+ALTER TABLE connector_tariffs ADD CONSTRAINT dg_rc8_connector_interval CHECK (effective_from IS NOT NULL AND (effective_to IS NULL OR effective_to>effective_from));
+ALTER TABLE station_tariffs ADD CONSTRAINT dg_rc8_station_overlap EXCLUDE USING gist (station_id WITH =, tstzrange(effective_from,effective_to,'[)') WITH &&);
+ALTER TABLE connector_tariffs ADD CONSTRAINT dg_rc8_connector_overlap EXCLUDE USING gist (connector_id WITH =, tstzrange(effective_from,effective_to,'[)') WITH &&);
+CREATE UNIQUE INDEX dg_rc8_primary_photo ON station_photos(station_id) WHERE is_primary=true;
+DROP INDEX IF EXISTS dg_rc7_ocpp_charger;
+GRANT UPDATE(address_line,city,region,postal_code,updated_at), DELETE ON station_addresses TO dgcharge_app;
+GRANT UPDATE(file_url,caption,display_order,is_primary), DELETE ON station_photos TO dgcharge_app;
+GRANT DELETE ON station_tariffs,connector_tariffs TO dgcharge_app;
+COMMIT;

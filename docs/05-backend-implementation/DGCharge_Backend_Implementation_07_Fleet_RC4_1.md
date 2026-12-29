@@ -1,0 +1,2 @@
+# Module 06 RC4.1 — Unified driver vehicle list
+GET /api/v1/drivers/me/vehicles now accepts dedicated individual_driver and fleet_driver roles. Reuses existing ownership/active assignment scope; staff and mixed roles denied. POST/PATCH unchanged. No database migration or dependencies. Six mock-query regression tests; local build and live verification required. Stop API before installation. Installer checks exact RC4 source hash and backs up vehicles.ts. Rollback: restore backed-up vehicles.ts, remove vehicle-rc41.test.cjs, rebuild and restart. Existing database unchanged.

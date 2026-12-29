@@ -1,0 +1,2 @@
+# Module 04 RC2 — partial development release
+Root-only permission override list/set/remove, password reset, session list/revoke-all. Override replacement is transactional; deny precedence remains in existing AuthService. Password reset revokes sessions; no forced first-login change yet. Existing root and self mutation protections remain. SQL adds two permissions and corrects admin display name. No delegated access, station/fleet scope or hard delete in this release. Build and live tests required; no new automated tests. Development only.

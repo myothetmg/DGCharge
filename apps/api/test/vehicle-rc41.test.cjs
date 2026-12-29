@@ -1,0 +1,5 @@
+const test=require('node:test');const assert=require('node:assert/strict');const {VehicleService}=require('../dist/fleet/vehicles');
+function fixture(){const calls=[];const db={transaction:fn=>fn({query:async(sql,args)=>{calls.push(sql);return {rowCount:1,rows:[{id:'driver',total:0}]};}})};return {service:new VehicleService(db),calls};}
+test('self list fleet uses assignment scope',async()=>{const {service,calls}=fixture();await service.list({id:'user',roles:['fleet_driver']},{},true);assert.match(calls[0],/vehicle_driver_assignments/);assert.match(calls[0],/m.fleet_id=v.owner_fleet_id/);});
+test('self list individual uses ownership scope',async()=>{const {service,calls}=fixture();await service.list({id:'user',roles:['individual_driver']},{},true);assert.match(calls[1],/v.owner_driver_id=\$2/);});
+for(const roles of [['root_admin'],['fleet_manager'],['fleet_driver','root_admin'],[]])test('self list denies '+roles.join(','),async()=>{const {service,calls}=fixture();await assert.rejects(service.list({id:'user',roles},{},true),e=>e.getStatus()===403);assert.equal(calls.length,0);});

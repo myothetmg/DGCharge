@@ -5,11 +5,14 @@ import {
     Power,
     Wrench,
     RefreshCw,
-    Pencil
+    Pencil, ChevronDown, ChevronRight, Eye, PowerOff
 } from 'lucide-react'
 
 import ChargerConfigurationForm from './ChargerConfigurationForm'
 import EditChargerLoader from './EditChargerLoader'
+import ChargerDetailsModal from './ChargerDetailsModal'
+import ChargerStatusDialog,{type ManualStatus} from './ChargerStatusDialog'
+import './charger-configuration.css'
 
 type Props = {
     roles:string[]
@@ -31,6 +34,7 @@ type Charger = {
     ocpp_version:string
     max_power_kw:string|number
     manual_status:string
+    connection_status?:string|null
     evse_count:string|number
     connector_count:string|number
 }
@@ -54,7 +58,8 @@ type ListResult = {
     summary:Summary
 }
 
-const PAGE_SIZE = 20
+const PAGE_SIZE = 10
+const FETCH_SIZE = 100
 
 async function readApi<T>(
     token:string,
@@ -86,6 +91,22 @@ export default function ChargerPage({token,my,roles,permissions}:Props){
 
     const [creating,setCreating] = useState(false)
     const [editing,setEditing] = useState<Charger|null>(null)
+    // DGCHARGE_DETAILS_VIEW_V1
+    const [viewing,setViewing] = useState<Charger|null>(null)
+    const canViewDetails = roles.includes('root_admin') &&
+        ['charger.view','evse.view','connector.view']
+            .every(p=>permissions.includes(p))
+    // DGCHARGE_STATUS_ACTIVATION_V1
+    const [statusAction,setStatusAction]=useState<{
+        charger:Charger
+        target:ManualStatus
+    }|null>(null)
+
+    // DGCHARGE_STATUS_ACTIONS_V1
+    const canManageStatus = roles.includes('root_admin') &&
+        ['charger.view','charger.update']
+            .every(p=>permissions.includes(p))
+
     const canEdit = roles.includes('root_admin') &&
         ['charger.view','charger.update','evse.view','connector.view']
             .every(p=>permissions.includes(p))
@@ -94,7 +115,7 @@ export default function ChargerPage({token,my,roles,permissions}:Props){
     const [stations,setStations] = useState<Station[]>([])
     const [summary,setSummary] = useState<Summary>()
 
-    const [total,setTotal] = useState(0)
+    const [collapsed,setCollapsed] = useState<Set<string>>(new Set())
     const [page,setPage] = useState(1)
 
     const [search,setSearch] = useState('')
@@ -191,8 +212,8 @@ export default function ChargerPage({token,my,roles,permissions}:Props){
         setError('')
 
         const params = new URLSearchParams({
-            page:String(page),
-            limit:String(PAGE_SIZE)
+            page:"1",
+            limit:String(FETCH_SIZE)
         })
 
         if(query){
@@ -211,33 +232,28 @@ export default function ChargerPage({token,my,roles,permissions}:Props){
             params.set('status',statusFilter)
         }
 
-        readApi<ListResult>(
-            token,
-            '/chargers?'+params,
-            controller.signal
-        )
-        .then(data=>{
-            if(!live)return
-
-            const maxPage = Math.max(
-                1,
-                Math.ceil(data.total/PAGE_SIZE)
-            )
-
-            if(page > maxPage){
-                setPage(maxPage)
-                return
+        async function loadChargers(){
+            const all = new Map<string,Charger>()
+            let first:ListResult|undefined
+            for(let n=1;n<=10000;n++){
+                params.set('page',String(n))
+                const data=await readApi<ListResult>(token,'/chargers?'+params,controller.signal)
+                first ??= data
+                for(const c of data.items)all.set(c.id,c)
+                if(n*FETCH_SIZE>=data.total){
+                    if(all.size!==data.total)throw new Error('Inventory changed; refresh')
+                    if(live){setRows([...all.values()]);setSummary(first.summary)}
+                    return
+                }
+                if(!data.items.length)throw new Error('Incomplete inventory')
             }
-
-            setRows(data.items)
-            setTotal(data.total)
-            setSummary(data.summary)
-        })
+            throw new Error('Inventory limit exceeded')
+        }
+        loadChargers()
         .catch(err=>{
             if(!live)return
 
             setRows([])
-            setTotal(0)
             setSummary(undefined)
             setError(String(err.message))
         })
@@ -252,13 +268,27 @@ export default function ChargerPage({token,my,roles,permissions}:Props){
 
     },[
         token,
-        page,
         query,
         stationFilter,
         protocolFilter,
         statusFilter,
         revision
     ])
+
+    function openStatus(c:Charger,target:ManualStatus){
+        if(
+            !canManageStatus||
+            loading||
+            creating||
+            editing||
+            viewing||
+            statusAction||
+            !['enabled','disabled','maintenance'].includes(c.manual_status)||
+            c.manual_status===target
+        )return
+
+        setStatusAction({charger:c,target})
+    }
 
     function resetFilters(){
         setSearch('')
@@ -328,14 +358,26 @@ export default function ChargerPage({token,my,roles,permissions}:Props){
         'No.',
         t('Charger Code','စက်ကုဒ်'),
         t('Charger Name','စက်အမည်'),
-        t('Station','စခန်း'),
         'OCPP',
         t('Power','ပါဝါ'),
         'EVSEs',
         t('Connectors','ချိတ်ဆက်ပေါက်များ'),
-        t('Status','အခြေအနေ'),
-        ...(canEdit?[t('Actions','လုပ်ဆောင်ချက်များ')]:[])
+        t('Manual Status','စီမံမှု အခြေအနေ'),
+        t('OCPP Connection','OCPP ချိတ်ဆက်မှု'),
+        ...((canEdit||canViewDetails||canManageStatus)?[t('Actions','လုပ်ဆောင်ချက်များ')]:[])
     ]
+
+    const grouped = new Map<string,Charger[]>()
+    for(const c of rows){
+        const group=grouped.get(c.station_id)??[]
+        group.push(c)
+        grouped.set(c.station_id,group)
+    }
+    const groups=[...grouped.entries()].sort((a,b)=>a[1][0].station_code.localeCompare(b[1][0].station_code,undefined,{numeric:true})||a[0].localeCompare(b[0]))
+    const total=groups.length
+    const maxPage=Math.max(1,Math.ceil(total/PAGE_SIZE))
+    useEffect(()=>{if(!loading&&page>maxPage)setPage(maxPage)},[loading,page,maxPage])
+    function toggleGroup(id:string){setCollapsed(old=>{const next=new Set(old);if(next.has(id))next.delete(id);else next.add(id);return next})}
 
     const errorLabel =
         error==='401'
@@ -485,68 +527,154 @@ export default function ChargerPage({token,my,roles,permissions}:Props){
                 </p>
             )}
 
-            <div className="iam-table-wrap">
-                <table>
-                    <thead>
-                        <tr>
-                            {columns.map(column=>(
-                                <th key={column}>{column}</th>
-                            ))}
-                        </tr>
-                    </thead>
-
-                    <tbody>
-                        {!loading&&!error&&rows.map((c,i)=>(
-                            <tr key={c.id}>
-                                <td>{(page-1)*PAGE_SIZE+i+1}</td>
-                                <td>{c.charger_code}</td>
-                                <td>{c.charger_name}</td>
-                                <td>
-                                    {c.station_name||c.station_code||'—'}
-                                </td>
-                                <td>{c.ocpp_version||'—'}</td>
-                                <td>{powerLabel(c.max_power_kw)}</td>
-                                <td>{c.evse_count??'—'}</td>
-                                <td>{c.connector_count??'—'}</td>
+            {!loading&&!error&&<div className="dg-station-groups">
+                <div className="dg-group-controls">
+                    <button type="button" onClick={()=>setCollapsed(new Set())}>{t('Expand all','အားလုံးဖွင့်ရန်')}</button>
+                    <button type="button" onClick={()=>setCollapsed(new Set(groups.map(([id])=>id)))}>{t('Collapse all','အားလုံးပိတ်ရန်')}</button>
+                </div>
+                {groups.slice((page-1)*PAGE_SIZE,page*PAGE_SIZE).map(([id,items])=>(
+                    <article className="dg-station-group" key={id}>
+                        <button type="button" className="dg-station-heading" aria-expanded={!collapsed.has(id)} onClick={()=>toggleGroup(id)}>
+                            {collapsed.has(id)?<ChevronRight size={18}/>:<ChevronDown size={18}/>}
+                            <strong>{items[0].station_code} — {items[0].station_name}</strong>
+                            <span className="dg-station-counts">
+    {items.length} {t('Chargers','အားသွင်းစက်')}
+    {' · '}
+    {items.reduce((n,c)=>n+Number(c.evse_count??0),0)} EVSEs
+    {' · '}
+    {items.reduce((n,c)=>n+Number(c.connector_count??0),0)} {t('Connectors','ချိတ်ဆက်ပေါက်များ')}
+</span>
+                        </button>
+                        {!collapsed.has(id)&&<div className="iam-table-wrap dg-compact-chargers"><table>
+                            <thead><tr>{columns.map(column=><th key={column}>{column}</th>)}</tr></thead>
+                            <tbody>{items.map((c,i)=><tr key={c.id}>
+                                <td>{i+1}</td><td>{c.charger_code}</td><td>{c.charger_name}</td>
+                                <td>{c.ocpp_version||'—'}</td><td>{powerLabel(c.max_power_kw)}</td>
+                                <td>{c.evse_count??'—'}</td><td>{c.connector_count??'—'}</td>
+                                <td><span className={'user-state '+statusClass(c.manual_status)}>{statusLabel(c.manual_status)}</span></td>
                                 <td>
                                     <span className={
-                                        'user-state '+
-                                        statusClass(c.manual_status)
+                                        'dg-ocpp-connection '+
+                                        (c.connection_status==='connected'
+                                            ?'connected'
+                                            :c.connection_status==='disconnected'
+                                                ?'disconnected'
+                                                :'unknown')
                                     }>
-                                        {statusLabel(c.manual_status)}
+                                        <i aria-hidden="true"/>
+                                        {c.connection_status==='connected'
+                                            ?t('Online','ချိတ်ဆက်ထားသည်')
+                                            :c.connection_status==='disconnected'
+                                                ?t('Offline','ချိတ်ဆက်မထားပါ')
+                                                :t('Unknown','မသိရသေးပါ')}
                                     </span>
                                 </td>
-                                {canEdit&&<td>
-                                    <div className="iam-actions">
-                                        <button type="button"
-                                            title={t('Edit Charger','စက်အချက်အလက် ပြင်ရန်')}
-                                            aria-label={t('Edit Charger','စက်အချက်အလက် ပြင်ရန်')+' '+c.charger_code}
-                                            disabled={creating||!!editing}
-                                            onClick={()=>setEditing(c)}>
-                                            <Pencil size={18}/>
-                                        </button>
-                                    </div>
-                                </td>}
-                            </tr>
-                        ))}
+                                {(canEdit||canViewDetails||canManageStatus)&&<td><div className="dg-direct-actions">
+    {canViewDetails&&<button
+        type="button"
+        className="dg-action-button dg-action-view"
+        title={t('View Charger','အားသွင်းစက် ကြည့်ရန်')}
+        aria-label={t('View Charger','အားသွင်းစက် ကြည့်ရန်')+' '+c.charger_code}
+        disabled={creating||!!editing||!!viewing||!!statusAction}
+        onClick={()=>setViewing(c)}
+    >
+        <Eye size={16}/>
+    </button>}
+    {canEdit&&<button
+        type="button"
+        className="dg-action-button dg-action-edit"
+        title={t('Edit Charger','စက်အချက်အလက် ပြင်ရန်')}
+        aria-label={t('Edit Charger','စက်အချက်အလက် ပြင်ရန်')+' '+c.charger_code}
+        disabled={creating||!!editing||!!viewing||!!statusAction}
+        onClick={()=>setEditing(c)}
+    >
+        <Pencil size={16}/>
+    </button>}
 
-                        {!loading&&!error&&rows.length===0&&(
-                            <tr>
-                                <td colSpan={columns.length}>
-                                    {t(
-                                        'No chargers found.',
-                                        'အားသွင်းစက် မတွေ့ပါ။'
-                                    )}
-                                </td>
-                            </tr>
-                        )}
-                    </tbody>
-                </table>
-            </div>
+    {canManageStatus&&<>
+        <button
+            type="button"
+            className={
+                'dg-action-button dg-action-power '+
+                (c.manual_status==='enabled'
+                    ?'dg-action-disable'
+                    :'dg-action-enable')
+            }
+            title={
+                c.manual_status==='enabled'
+                    ?t('Disable Charger','အားသွင်းစက် ပိတ်ရန်')
+                    :t('Enable Charger','အားသွင်းစက် ဖွင့်ရန်')
+            }
+            aria-label={
+                (c.manual_status==='enabled'
+                    ?t('Disable Charger','အားသွင်းစက် ပိတ်ရန်')
+                    :t('Enable Charger','အားသွင်းစက် ဖွင့်ရန်'))
+                +' '+c.charger_code
+            }
+            disabled={
+                loading||creating||!!editing||!!viewing||
+                !!statusAction||
+                !['enabled','disabled','maintenance'].includes(c.manual_status)
+            }
+            onClick={()=>openStatus(
+                c,
+                c.manual_status==='enabled'?'disabled':'enabled'
+            )}
+        >
+            <Power size={16}/>
+        </button>
+
+        <button
+            type="button"
+            className="dg-action-button dg-action-maintenance"
+            title={
+                c.manual_status==='maintenance'
+                    ?t('Already in Maintenance','ပြုပြင်ထိန်းသိမ်းနေပြီးသား')
+                    :t('Set Maintenance','ပြုပြင်ထိန်းသိမ်းမှု သတ်မှတ်ရန်')
+            }
+            aria-label={
+                t('Set Maintenance','ပြုပြင်ထိန်းသိမ်းမှု သတ်မှတ်ရန်')
+                +' '+c.charger_code
+            }
+            disabled={
+                loading||creating||!!editing||!!viewing||
+                !!statusAction||
+                !['enabled','disabled'].includes(c.manual_status)
+            }
+            onClick={()=>openStatus(c,'maintenance')}
+        >
+            <Wrench size={16}/>
+        </button>
+
+        {c.manual_status==='maintenance'&&<button
+            type="button"
+            className="dg-action-button dg-action-power dg-action-disable"
+            title={t('Disable Charger','အားသွင်းစက် ပိတ်ရန်')}
+            aria-label={
+                t('Disable Charger','အားသွင်းစက် ပိတ်ရန်')
+                +' '+c.charger_code
+            }
+            disabled={
+                loading||creating||!!editing||!!viewing||
+                !!statusAction
+            }
+            onClick={()=>openStatus(c,'disabled')}
+        >
+            <PowerOff size={16}/>
+        </button>}
+    </>}
+
+</div></td>}
+                            </tr>)}</tbody>
+                        </table></div>}
+                    </article>
+                ))}
+                {!groups.length&&<p>{t('No chargers found.','အားသွင်းစက် မတွေ့ပါ။')}</p>}
+            </div>}
 
             <footer className="iam-pagination">
                 <span>
-                    {t('Total','စုစုပေါင်း')}: {total}
+                    {t('Stations','စခန်းများ')}: {total} · {t('Chargers','အားသွင်းစက်များ')}: {rows.length}
                 </span>
 
                 <button
@@ -572,6 +700,31 @@ export default function ChargerPage({token,my,roles,permissions}:Props){
             </footer>
 
         {creating&&canCreate&&<ChargerConfigurationForm token={token} my={my} stations={stations} close={()=>setCreating(false)} saved={()=>{setCreating(false);resetFilters();setRevision(v=>v+1)}}/>}
+        {statusAction&&<ChargerStatusDialog
+            key={statusAction.charger.id+':'+statusAction.target}
+            id={statusAction.charger.id}
+            code={statusAction.charger.charger_code}
+            initialStatus={statusAction.charger.manual_status}
+            target={statusAction.target}
+            token={token}
+            my={my}
+            allowed={canManageStatus}
+            close={()=>setStatusAction(null)}
+            refresh={()=>setRevision(v=>v+1)}
+            changed={()=>{
+                setStatusAction(null)
+                setRevision(v=>v+1)
+            }}
+        />}
+        {viewing&&canViewDetails&&<ChargerDetailsModal
+            key={viewing.id}
+            id={viewing.id}
+            token={token}
+            my={my}
+            stationCode={viewing.station_code}
+            stationName={viewing.station_name}
+            close={()=>setViewing(null)}
+        />}
         {editing&&canEdit&&<EditChargerLoader
             key={editing.id}
             token={token}

@@ -1,0 +1,18 @@
+BEGIN;
+ALTER TABLE vehicles ADD CONSTRAINT dg_m06_vehicle_owner CHECK (owner_type IS NOT NULL AND ((owner_type='fleet' AND owner_fleet_id IS NOT NULL AND owner_driver_id IS NULL) OR (owner_type='individual_driver' AND owner_driver_id IS NOT NULL AND owner_fleet_id IS NULL)));
+CREATE UNIQUE INDEX dg_m06_vehicle_plate_ci ON vehicles(upper(regexp_replace(plate_number,'[[:space:]]','','g')));
+ALTER TABLE vehicle_driver_assignments ADD CONSTRAINT dg_m06_assignment_state CHECK (vehicle_id IS NOT NULL AND driver_id IS NOT NULL AND effective_from IS NOT NULL AND is_active IS NOT NULL AND ((is_active AND effective_to IS NULL) OR (NOT is_active AND effective_to IS NOT NULL AND effective_to>=effective_from)));
+CREATE UNIQUE INDEX dg_m06_active_vehicle_driver ON vehicle_driver_assignments(vehicle_id) WHERE is_active;
+GRANT SELECT,INSERT ON vehicles,vehicle_driver_assignments TO dgcharge_app;
+GRANT UPDATE(brand,model,updated_by,updated_at) ON vehicles TO dgcharge_app;
+GRANT UPDATE(is_active,effective_to) ON vehicle_driver_assignments TO dgcharge_app;
+INSERT INTO permissions(permission_code,module_code,action_code) VALUES('vehicle.view','vehicle','view') ON CONFLICT(permission_code) DO NOTHING;
+INSERT INTO permissions(permission_code,module_code,action_code) VALUES('vehicle.create','vehicle','create') ON CONFLICT(permission_code) DO NOTHING;
+INSERT INTO permissions(permission_code,module_code,action_code) VALUES('vehicle.update','vehicle','update') ON CONFLICT(permission_code) DO NOTHING;
+INSERT INTO permissions(permission_code,module_code,action_code) VALUES('fleet.vehicle.create','vehicle','create') ON CONFLICT(permission_code) DO NOTHING;
+INSERT INTO permissions(permission_code,module_code,action_code) VALUES('fleet.vehicle.assign','vehicle','assign') ON CONFLICT(permission_code) DO NOTHING;
+INSERT INTO role_permissions(role_id,permission_id) SELECT r.id,p.id FROM roles r CROSS JOIN permissions p WHERE r.role_code='root_admin' AND p.permission_code IN ('vehicle.view','vehicle.create','vehicle.update','fleet.vehicle.create','fleet.vehicle.assign') ON CONFLICT(role_id,permission_id) DO NOTHING;
+INSERT INTO role_permissions(role_id,permission_id) SELECT r.id,p.id FROM roles r CROSS JOIN permissions p WHERE r.role_code='fleet_manager' AND p.permission_code IN ('vehicle.view','vehicle.update','fleet.vehicle.create','fleet.vehicle.assign') ON CONFLICT(role_id,permission_id) DO NOTHING;
+INSERT INTO role_permissions(role_id,permission_id) SELECT r.id,p.id FROM roles r CROSS JOIN permissions p WHERE r.role_code='individual_driver' AND p.permission_code IN ('vehicle.view','vehicle.create','vehicle.update') ON CONFLICT(role_id,permission_id) DO NOTHING;
+INSERT INTO role_permissions(role_id,permission_id) SELECT r.id,p.id FROM roles r CROSS JOIN permissions p WHERE r.role_code='fleet_driver' AND p.permission_code IN ('vehicle.view') ON CONFLICT(role_id,permission_id) DO NOTHING;
+COMMIT;

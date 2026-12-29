@@ -1,0 +1,12 @@
+BEGIN;
+CREATE UNIQUE INDEX IF NOT EXISTS dg_m06_driver_user ON drivers(user_id);
+CREATE UNIQUE INDEX IF NOT EXISTS dg_m06_driver_profile ON driver_profiles(driver_id);
+CREATE UNIQUE INDEX IF NOT EXISTS dg_m06_driver_membership ON fleet_driver_memberships(driver_id) WHERE membership_status='active' AND effective_to IS NULL;
+GRANT SELECT,INSERT ON drivers,driver_profiles,fleet_driver_memberships TO dgcharge_app;
+GRANT UPDATE(revoked_at) ON user_fleet_assignments TO dgcharge_app;
+GRANT UPDATE(full_name,updated_at) ON user_profiles TO dgcharge_app;
+INSERT INTO roles(role_code,role_name,is_system_role,status) VALUES ('individual_driver','Individual Driver',true,'active'),('fleet_driver','Fleet Driver',true,'active') ON CONFLICT(role_code) DO NOTHING;
+DO $$ BEGIN IF (SELECT count(*) FROM roles WHERE role_code IN ('individual_driver','fleet_driver') AND is_system_role AND status='active')<>2 THEN RAISE EXCEPTION 'Invalid driver roles'; END IF; END $$;
+INSERT INTO permissions(permission_code,module_code,action_code,description) VALUES ('driver.view','driver','view','View drivers'),('driver.create','driver','create','Create driver onboarding records'),('driver.update','driver','update','Update driver name') ON CONFLICT(permission_code) DO NOTHING;
+INSERT INTO role_permissions(role_id,permission_id) SELECT r.id,p.id FROM roles r CROSS JOIN permissions p WHERE r.role_code IN ('root_admin','fleet_manager') AND p.permission_code IN ('driver.view','driver.create','driver.update') ON CONFLICT(role_id,permission_id) DO NOTHING;
+COMMIT;
