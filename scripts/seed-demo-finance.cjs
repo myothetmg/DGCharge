@@ -55,10 +55,25 @@ async function finance(){
     const guard=await one("SELECT current_database()='postgres' AND current_user='postgres' AND EXISTS(SELECT 1 FROM users WHERE id=$1 AND email='demo-admin@dgcharge.example') AS ok",[actor]);
     if(!guard?.ok)throw new Error('Unexpected database or account');
     await db.query('SELECT pg_advisory_xact_lock(84320320)');
+    const connectorOnly=(await one("SELECT to_regclass('public.charger_tariffs') IS NOT NULL AS installed")).installed;
     // Confirm the previously seeded records rather than relying on unvalidated IDs.
     for(const station of manifest.stations){
       const row=await one('SELECT station_code FROM stations WHERE id=$1',[station.id]);
       if(row?.station_code!==station.code||!station.code.startsWith('DEMO-'))throw new Error('Station fixture mismatch');
+      if(connectorOnly){
+        for(const charger of manifest.chargers.filter(c=>c.stationId===station.id)){
+          for(const connector of charger.connectors){
+            const verified=await one('SELECT id FROM connectors WHERE id=$1 AND charger_id=$2',[connector.id,charger.id]);
+            if(!verified)throw new Error('Connector fixture mismatch');
+            const current=await one('SELECT id,tariff_id FROM connector_tariffs WHERE connector_id=$1 AND effective_to IS NULL',[connector.id]);
+            if(current&&current.tariff_id!==station.tariffId)throw new Error('Existing unrelated connector tariff assignment');
+            const assignmentId=current?.id||stableId(`tariff:connector:${connector.id}`);
+            if(!current)await db.query("INSERT INTO connector_tariffs(id,connector_id,tariff_id,effective_from,created_by) VALUES($1,$2,$3,now()-interval '30 days',$4)",[assignmentId,connector.id,station.tariffId,actor]);
+            connector.tariffAssignmentId=assignmentId;
+          }
+        }
+        continue;
+      }
       const current=await one('SELECT id,tariff_id FROM station_tariffs WHERE station_id=$1 AND effective_to IS NULL',[station.id]);
       if(current&&current.tariff_id!==station.tariffId)throw new Error('Existing unrelated tariff assignment');
       const assignmentId=current?.id||stableId(`tariff:${station.code}`);
@@ -144,7 +159,9 @@ async function finance(){
         await recordPayment({id:paymentId,code:`DEMO-PAY-${sessionCode}`,type:'charging',payerUserId:fleet?null:driver.userId,payerFleetId:fleet?.id||null,sessionId,amount:cost,method,when:end,actor});
         await db.query("INSERT INTO charging_payment_allocations(id,session_id,payment_id,wallet_id,payer_user_id,payer_fleet_id,payment_method_id,payer_type,amount_allocated,amount_captured,amount_released,allocation_status,is_emergency_self_payment,created_at,updated_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$9,0,'captured',false,$10,$10) ON CONFLICT(id) DO NOTHING",[stableId(`allocation:${sessionCode}`),sessionId,paymentId,wallet,fleet?null:driver.userId,fleet?.id||null,method,fleet?'fleet':'driver',cost,end]);
         await db.query("INSERT INTO charging_session_payments(id,session_id,total_prepaid_amount,total_captured_amount,total_released_amount,payment_status,settled_at,created_at) VALUES($1,$2,$3,$3,0,'settled',$4,$4) ON CONFLICT(id) DO NOTHING",[stableId(`session-payment:${sessionCode}`),sessionId,cost,end]);
-        await db.query("INSERT INTO charging_session_tariffs(id,session_id,station_tariff_id,tariff_name_snapshot,price_per_kwh,effective_at,created_at) VALUES($1,$2,$3,$4,$5,$6,$6) ON CONFLICT(id) DO NOTHING",[stableId(`tariff-snapshot:${sessionCode}`),sessionId,station.tariffAssignmentId,`Demo charging ${station.price} MMK/kWh`,station.price,start]);
+        const assignmentColumn=connectorOnly?'connector_tariff_id':'station_tariff_id';
+        const assignmentId=connectorOnly?connector.tariffAssignmentId:station.tariffAssignmentId;
+        await db.query(`INSERT INTO charging_session_tariffs(id,session_id,${assignmentColumn},tariff_name_snapshot,price_per_kwh,effective_at,created_at) VALUES($1,$2,$3,$4,$5,$6,$6) ON CONFLICT(id) DO NOTHING`,[stableId(`tariff-snapshot:${sessionCode}`),sessionId,assignmentId,`Demo charging ${station.price} MMK/kWh`,station.price,start]);
         await db.query("INSERT INTO charging_session_status_history(id,session_id,old_status,new_status,changed_by,source,reason,changed_at) VALUES($1,$2,NULL,'charging',$3,'demo','Fictional historical session',$4),($5,$2,'charging','completed',$3,'demo','Fictional historical completion',$6) ON CONFLICT(id) DO NOTHING",[stableId(`started:${sessionCode}`),sessionId,driver.userId,start,stableId(`completed:${sessionCode}`),end]);
         await postLedger(wallet,'debit',cost,'charging',sessionId,`demo-charge-${sessionCode}-v1`,actor);
       }

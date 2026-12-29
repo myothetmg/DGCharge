@@ -1,3 +1,4 @@
+import { SignedTariffService, SignedTariffsController } from './modules/tariffs/tariffs';
 import { RevenueShareService, RevenueShareController } from './modules/revenue-share/revenue-share';
 import { PartnersService, PartnersController } from './modules/partners/partners';
 import { AuthDatabase } from './core/auth-database';
@@ -10,7 +11,7 @@ import { VehicleService, VehiclesController } from './modules/fleets/vehicles';
 import { DriverAuthService, DriverAuthController } from './modules/auth/driver-auth';
 import { DriverService, DriversController } from './modules/fleets/drivers';
 import { FleetService, FleetsController } from './modules/fleets/fleet';
-import { InventoryService, StationsController, ChargersController, EvsesController, ConnectorsController, TariffsController } from './modules/inventory/inventory';
+import { InventoryService, StationsController, ChargersController, EvsesController, ConnectorsController } from './modules/inventory/inventory';
 import { UsersService, UsersController, RolesController, PermissionsController } from './modules/users/users';
 import { AuthenticationGuard, PermissionGuard, ScopeService, AccessCheckController } from './modules/auth/guards';
 import { AuthController, BrowserAuthController, AuthService } from './modules/auth/auth';
@@ -29,5 +30,5 @@ export class HealthController {
     } catch { throw new ServiceUnavailableException('Database unavailable'); }
   }
 }
-@Module({controllers:[RevenueShareController,PartnersController,LedgerHistoryController,WalletController,FleetWalletController,ImportHistoryController,ImportsController,VehiclesController,DriverAuthController,DriversController,FleetsController,StationsController,ChargersController,EvsesController,ConnectorsController,TariffsController,HealthController,AuthController,BrowserAuthController,AccessCheckController,UsersController,RolesController,PermissionsController],providers:[RevenueShareService,PartnersService,HoldService,LedgerService,WalletService,ImportHistoryService,ImportsService,VehicleService,DriverAuthService,DriverService,FleetService,InventoryService,UsersService,Database,AuthDatabase,AuthService,AuthenticationGuard,PermissionGuard,ScopeService,{provide:APP_FILTER,useClass:ErrorEnvelope},{provide:APP_INTERCEPTOR,useClass:ResponseEnvelope}],exports:[HoldService,LedgerService,Database,AuthService,AuthenticationGuard,PermissionGuard,ScopeService]})
+@Module({controllers:[RevenueShareController,PartnersController,LedgerHistoryController,WalletController,FleetWalletController,ImportHistoryController,ImportsController,VehiclesController,DriverAuthController,DriversController,FleetsController,StationsController,ChargersController,EvsesController,ConnectorsController,SignedTariffsController,HealthController,AuthController,BrowserAuthController,AccessCheckController,UsersController,RolesController,PermissionsController],providers:[SignedTariffService,RevenueShareService,PartnersService,HoldService,LedgerService,WalletService,ImportHistoryService,ImportsService,VehicleService,DriverAuthService,DriverService,FleetService,InventoryService,UsersService,Database,AuthDatabase,AuthService,AuthenticationGuard,PermissionGuard,ScopeService,{provide:APP_FILTER,useClass:ErrorEnvelope},{provide:APP_INTERCEPTOR,useClass:ResponseEnvelope}],exports:[HoldService,LedgerService,Database,AuthService,AuthenticationGuard,PermissionGuard,ScopeService]})
 export class AppModule {}

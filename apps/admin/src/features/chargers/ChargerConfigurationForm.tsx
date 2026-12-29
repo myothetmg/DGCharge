@@ -1,3 +1,4 @@
+import ChargerRegistrationSuccess from './ChargerRegistrationSuccess';
 // DGCHARGE_EXPLICIT_SAVE_V1
 import {useState,useRef,type FormEvent} from 'react'
 import {Settings,Network,ChevronDown,ChevronUp,Trash2,Zap} from 'lucide-react'
@@ -42,6 +43,11 @@ export default function ChargerConfigurationForm({token,my,stations,close,saved,
  const notify=useNotification(my)
  const seq=useRef(3),lock=useRef(false)
  const [blocked,setBlocked]=useState(false)
+ const [registered,setRegistered]=useState<{
+    id:string|null;
+    code:string;
+    identity:string;
+ }|null>(null)
  const canPower=!edit||(
   ['disabled','maintenance'].includes(edit.manual_status)&&
   (edit.connection_status===null||edit.connection_status==='disconnected')
@@ -188,8 +194,36 @@ export default function ChargerConfigurationForm({token,my,stations,close,saved,
    const endpoint=edit?'/api/v1/chargers/'+encodeURIComponent(edit.id)+'/configure':'/api/v1/chargers/configure'
    const r=await fetch(endpoint,{method:edit?'PATCH':'POST',credentials:'same-origin',cache:'no-store',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify(body)})
    const j=await r.json();if(!r.ok||j.success!==true)throw Error(String(r.status))
+   if(!edit){
+    const raw=j.data?.charger?.id??j.data?.charger_id??j.data?.id
+    const registeredId=
+        typeof raw==='string'&&
+        /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(raw)
+            ?raw:null
+
+    setRegistered({
+        id:registeredId,
+        code:code.trim(),
+        identity:identity.trim()
+    })
+
+    notify.success('POST','/chargers/configure',body)
+    setBusy(false)
+    return
+   }
   }catch(err){const status=(err as Error).message;setError(status==='409'?(edit?t('Configuration conflict or protected hardware. Close and reopen before retrying.','Configuration ပြောင်းလဲမှု သို့မဟုတ် Hardware ကန့်သတ်ချက်ရှိပါသည်။ ပိတ်ပြီး ပြန်ဖွင့်ပါ။'):t('Conflict: check duplicate code or identity.','စက်ကုဒ် သို့မဟုတ် Identity ထပ်နေခြင်း စစ်ဆေးပါ။')):status==='400'?t('Invalid configuration. Check all fields.','အချက်အလက်များ ပြန်စစ်ပါ။'):status==='401'||status==='403'?t('Session or permission denied.','ဝင်ရောက်ခွင့် စစ်ဆေးပါ။'):t('Save not confirmed. Check charger list before retrying.','မသိမ်းဆည်းမီ စက်စာရင်းကို ပြန်စစ်ပါ။'));if(edit)setBlocked(true);notify.error(edit?'PATCH':'POST');lock.current=false;setBusy(false);return}
   notify.success(edit?'PATCH':'POST',edit?'/chargers/'+edit.id+'/configure':'/chargers/configure',body);saved()
+ }
+ if(registered){
+  return <ChargerRegistrationSuccess
+    id={registered.id}
+    code={registered.code}
+    identity={registered.identity}
+    token={token}
+    my={my}
+    permissions={permissions}
+    close={saved}
+  />
  }
  const numberInput=(label:string,value:string,change:(s:string)=>void)=><label>{label}<input type="number" min="1" max="2147483647" step="1" required value={value} onChange={e=>change(e.target.value)}/></label>
  return <Modal title={edit?t('Edit Charger','အားသွင်းစက် ပြင်ရန်'):t('Add Charger','အားသွင်းစက် ထည့်ရန်')} close={dismiss} chargerWorkspace={{maximized,toggle:()=>setMaximized(v=>!v),subtitle:t("Charger Configuration Workspace","အားသွင်းစက် သတ်မှတ်ရန်")}}>

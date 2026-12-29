@@ -65,11 +65,12 @@ async function main() {
       partnerIds.push(row.id);
     }
     const tariffIds={};
+    const signedTariffs=(await one("SELECT to_regclass('public.charger_tariffs') IS NOT NULL AS installed",[])).installed;
     for (const price of ['600','650','700']) {
       const code=`DEMO-T${price}`;
-      const row=await ensure('SELECT id,status FROM tariffs WHERE tariff_code=$1',[code],'/tariffs',{tariff_code:code,tariff_name:`Demo standard charging ${price} MMK/kWh`,price_per_kwh:price});
+      const row=await ensure('SELECT id,status FROM tariffs WHERE tariff_code=$1',[code],'/tariffs',{tariff_code:code,tariff_name:`Demo standard charging ${price} MMK/kWh`,price_per_kwh:signedTariffs?Number(price):price,...(signedTariffs?{description:null,confirm:true}:{})});
       const saved=await api(`/tariffs/${row.id}`);
-      if (saved.status !== 'active') await api(`/tariffs/${row.id}/status`,'PATCH',{status:'active'});
+      if (saved.status !== 'active') await api(`/tariffs/${row.id}/status`,'PATCH',{status:'active',...(signedTariffs?{expected_revision:saved.revision,confirm:true}:{})});
       tariffIds[price]=row.id;
       manifest.tariffs.push({id:row.id,price:Number(price),code});
     }
