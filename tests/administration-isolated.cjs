@@ -1,6 +1,6 @@
 ﻿const {Client}=require('pg'),assert=require('node:assert/strict'),{randomUUID}=require('node:crypto')
-const {UsersService,UsersController,RolesController}=require('../apps/api/dist/users/users')
-const {ScopeService}=require('../apps/api/dist/auth/guards')
+const {UsersService,UsersController,RolesController}=require('../apps/api/dist/modules/users/users')
+const {ScopeService}=require('../apps/api/dist/modules/auth/guards')
 const c=new Client({host:'127.0.0.1',port:56183,database:'isolated01f_acceptance',user:'postgres'})
 const q=(...args)=>c.query(...args), first=async(...args)=>(await q(...args)).rows[0]
 let step='start'
@@ -49,7 +49,7 @@ async function main(){
  step='credential replay'
  await denied(()=>q(...lastCredential),'42501')
  step='authenticated profile'
- const {AuthService}=require('../apps/api/dist/auth/auth')
+ const {AuthService}=require('../apps/api/dist/modules/auth/auth')
  const auth=new AuthService(db,{query:async(...args)=>{
  await q('reset role');await q('set local role dgcharge_auth_service')
  const result=await q(...args);await q('reset role');await q('set local role dgcharge_app');return result
@@ -58,7 +58,7 @@ async function main(){
  assert.equal(login.user.full_name,'Regression')
  assert.equal((await auth.identity('Bearer '+login.access_token)).full_name,'Regression')
  step='legacy signed management'
- const {signedManage,signedManageJson}=require('../apps/api/dist/users/iam-signing')
+ const {signedManage,signedManageJson}=require('../apps/api/dist/modules/users/iam-signing')
  const tempRole=randomUUID()
  await signedManage(signedClient,identity,tempRole,'role.create','qa_'+randomUUID().slice(0,8),'Unassigned')
  await denied(()=>q(...legacy),'42501')
@@ -86,9 +86,9 @@ async function main(){
  const foreignSession=randomUUID()
  await q('reset role');await session(foreignSession,id);await q('set local role dgcharge_app')
  await reject(()=>signedManageJson(c,{actor:id,sid:foreignSession},role.id,'role.update',{name:'Not permitted'}))
- const {AccessCheckController,PermissionGuard}=require('../apps/api/dist/auth/guards')
+ const {AccessCheckController,PermissionGuard}=require('../apps/api/dist/modules/auth/guards')
  const {Reflector}=require('@nestjs/core')
- const {StationsController,ChargersController,EvsesController,ConnectorsController}=require('../apps/api/dist/inventory/inventory')
+ const {StationsController,ChargersController,EvsesController,ConnectorsController}=require('../apps/api/dist/modules/inventory/inventory')
  const endpoints=new AccessCheckController(sc),guard=new PermissionGuard(new Reflector())
  const operator={identity:{id,roles:['operator'],permissions:['station.view']}}
  const context=fn=>({getHandler:()=>fn,getClass:()=>AccessCheckController,switchToHttp:()=>({getRequest:()=>operator})})

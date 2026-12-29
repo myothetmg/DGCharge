@@ -1,4 +1,4 @@
-const {test}=require('node:test');const assert=require('node:assert/strict');const {ledgerArgs,LedgerService}=require('../dist/wallet/ledger');
+const {test}=require('node:test');const assert=require('node:assert/strict');const {ledgerArgs,LedgerService}=require('../dist/modules/wallets/ledger');
 const id='00000000-0000-4000-8000-000000000001';const r={wallet_id:id,direction:'credit',amount:'1000',reference_type:'topup',reference_id:id,idempotency_key:'rc72-test-key-0001',actor_id:id};
 test('ledger exact bigint string',()=>assert.equal(ledgerArgs({...r,amount:'9223372036854775807'})[2],'9223372036854775807'));
 test('ledger rejects invalid amounts',()=>{for(const amount of ['0','-1','1.2','01','9223372036854775808',1000])assert.throws(()=>ledgerArgs({...r,amount}));});
@@ -18,7 +18,7 @@ test('direct ledger posting denied before accessing database',async()=>{
 const {
   ledgerPagination,
   LedgerHistoryController
-} = require('../dist/wallet/ledger');
+} = require('../dist/modules/wallets/ledger');
 
 const {
   PaginatedResponse,
@@ -258,7 +258,7 @@ test('H06 ledger history ordering and UTC', async () => {
     {
       identity: {
         id,
-        roles: ['root_admin']
+        roles: ['root_admin'], account_type:'application_user'
       }
     },
     id,
@@ -328,7 +328,7 @@ test('H06 ledger history missing wallet', async () => {
       {
         identity: {
           id,
-          roles: ['root_admin']
+          roles: ['root_admin'], account_type:'application_user'
         }
       },
       id

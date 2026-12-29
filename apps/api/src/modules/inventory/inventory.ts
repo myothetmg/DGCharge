@@ -15,7 +15,7 @@ import {
 import { Controller, Get, Post, Patch, Delete, Body, Query, Param, Req, UseGuards, Injectable, ForbiddenException, BadRequestException, NotFoundException, ConflictException, ParseUUIDPipe } from '@nestjs/common';
 import { AuthenticationGuard, PermissionGuard, RequirePermissions } from '../auth/guards';
 import { Database } from '../../core/database';
-const root=(r:any)=>{if(!r.identity?.roles.includes('root_admin'))throw new ForbiddenException();return String(r.identity.id);};
+const staffActor=(r:any)=>{if(r.identity?.account_type!=='application_user'||!r.identity.id)throw new ForbiddenException();return String(r.identity.id);};
 const str=(v:unknown,n:number)=>{if(typeof v!=='string'||!v.trim()||v.length>n)throw new BadRequestException('Invalid text field');return v.trim();};
 const uuid=(v:unknown)=>{const x=str(v,36);if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(x))throw new BadRequestException('Invalid UUID');return x;};
 const num=(v:unknown,min:number,max:number)=>{if(typeof v!=='number'||!Number.isFinite(v)||v<min||v>max)throw new BadRequestException('Invalid number');return v;};
@@ -121,10 +121,7 @@ export class InventoryService {
 
     const revision=await client.query(`
         SELECT encode(
-            public.digest(
-                convert_to($1::jsonb::text,'UTF8'),
-                'sha256'
-            ),
+            pg_catalog.sha256(convert_to($1::jsonb::text,'UTF8')),
             'hex'
         ) AS hash
     `,[JSON.stringify(configuration)]);
@@ -196,7 +193,7 @@ export class InventoryService {
  }
 
  async setChargerStatusSigned(r:any,id:string,b:any){
-    const actor=root(r);
+    const actor=staffActor(r);
     const identity=r.identity;
 
     if(identity?.account_type!=='application_user'){
@@ -286,10 +283,7 @@ export class InventoryService {
             const canonical=await client.query(`
                 SELECT
                     encode(
-                        public.digest(
-                            convert_to($1::jsonb::text,'UTF8'),
-                            'sha256'
-                        ),
+                        pg_catalog.sha256(convert_to($1::jsonb::text,'UTF8')),
                         'hex'
                     ) AS hash,
                     floor(
@@ -443,7 +437,7 @@ export class InventoryService {
  }
 
  async editChargerConfiguration(r:any,id:string,b:any){
-    const actor=root(r);
+    const actor=staffActor(r);
     const identity=r.identity;
 
     if(identity?.account_type!=='application_user'){
@@ -672,10 +666,7 @@ export class InventoryService {
             )=>{
                 const canonical=await client.query(`
                     SELECT encode(
-                        public.digest(
-                            convert_to($1::jsonb::text,'UTF8'),
-                            'sha256'
-                        ),
+                        pg_catalog.sha256(convert_to($1::jsonb::text,'UTF8')),
                         'hex'
                     ) AS hash
                 `,[JSON.stringify(payload)]);
@@ -1610,21 +1601,21 @@ if(ch.rows[0].ocpp_version==='1.6J'){
 @Controller('stations') @UseGuards(AuthenticationGuard,PermissionGuard)
 export class StationsController {
  constructor(private readonly s:InventoryService){}
- @Delete(':id') @RequirePermissions('station.delete') remove(@Req() r:any,@Param('id',ParseUUIDPipe) id:string,@Body() b:any){return this.s.hardDelete('stations',id,root(r),b);}
- @Patch(':id/photos/:item') @RequirePermissions('station.update') patch_photos(@Req() r:any,@Param('id',ParseUUIDPipe) id:string,@Param('item',ParseUUIDPipe) item:string,@Body() b:any){return this.s.editExtra(id,item,root(r),'photos',b,false);}
- @Delete(':id/photos/:item') @RequirePermissions('station.update') delete_photos(@Req() r:any,@Param('id',ParseUUIDPipe) id:string,@Param('item',ParseUUIDPipe) item:string,@Body() b:any){return this.s.editExtra(id,item,root(r),'photos',b,true);}
- @Delete(':id/tariffs/:item') @RequirePermissions('tariff.update') cancel(@Req() r:any,@Param('id',ParseUUIDPipe) id:string,@Param('item',ParseUUIDPipe) item:string,@Body() b:any){return this.s.cancelAssignment('station',id,item,root(r),b);}
- @Get(':id/photos') @RequirePermissions('station.view') photos(@Req() r:any,@Param('id',ParseUUIDPipe) id:string){root(r);return this.s.stationDetails(id,'photos');}
- @Post(':id/photos') @RequirePermissions('station.update') add_photos(@Req() r:any,@Param('id',ParseUUIDPipe) id:string,@Body() b:any){return this.s.stationExtra(id,root(r),'photos',b);}
- @Patch(':id/location') @RequirePermissions('station.update') location(@Req() r:any,@Param('id',ParseUUIDPipe) id:string,@Body() b:any){return this.s.location(id,root(r),b);}
- @Get(':id/tariffs') @RequirePermissions('tariff.view') assignments(@Req() r:any,@Param('id',ParseUUIDPipe) id:string){root(r);return this.s.assignments('station',id);}
- @Post(':id/tariffs') @RequirePermissions('tariff.update') assign(@Req() r:any,@Param('id',ParseUUIDPipe) id:string,@Body() b:any){return this.s.assign('station',id,root(r),b);}
- @Get() @RequirePermissions('station.view') list(@Req() r:any,@Query() q:any){root(r);return this.s.list('stations',q);}
- @Patch(':id/status') @RequirePermissions('station.update') lifecycle(@Req() r:any,@Param('id',ParseUUIDPipe) id:string,@Body() b:any){return this.s.lifecycle('stations',id,root(r),b);}
- @Patch(':id') @RequirePermissions('station.update') update(@Req() r:any,@Param('id',ParseUUIDPipe) id:string,@Body() b:any){return this.s.update('stations',id,root(r),b);}
- @Get('nearby') @RequirePermissions('station.view') nearby(@Req() r:any,@Query() q:any){root(r);return this.s.nearby(q);}
- @Get(':id') @RequirePermissions('station.view') detail(@Req() r:any,@Param('id',ParseUUIDPipe) id:string){root(r);return this.s.detail('stations',id);}
- @Post() @RequirePermissions('station.create') create(@Req() r:any,@Body() b:any){return this.s.create('stations',root(r),b);}
+ @Delete(':id') @RequirePermissions('station.delete') remove(@Req() r:any,@Param('id',ParseUUIDPipe) id:string,@Body() b:any){return this.s.hardDelete('stations',id,staffActor(r),b);}
+ @Patch(':id/photos/:item') @RequirePermissions('station.update') patch_photos(@Req() r:any,@Param('id',ParseUUIDPipe) id:string,@Param('item',ParseUUIDPipe) item:string,@Body() b:any){return this.s.editExtra(id,item,staffActor(r),'photos',b,false);}
+ @Delete(':id/photos/:item') @RequirePermissions('station.update') delete_photos(@Req() r:any,@Param('id',ParseUUIDPipe) id:string,@Param('item',ParseUUIDPipe) item:string,@Body() b:any){return this.s.editExtra(id,item,staffActor(r),'photos',b,true);}
+ @Delete(':id/tariffs/:item') @RequirePermissions('tariff.update') cancel(@Req() r:any,@Param('id',ParseUUIDPipe) id:string,@Param('item',ParseUUIDPipe) item:string,@Body() b:any){return this.s.cancelAssignment('station',id,item,staffActor(r),b);}
+ @Get(':id/photos') @RequirePermissions('station.view') photos(@Req() r:any,@Param('id',ParseUUIDPipe) id:string){staffActor(r);return this.s.stationDetails(id,'photos');}
+ @Post(':id/photos') @RequirePermissions('station.update') add_photos(@Req() r:any,@Param('id',ParseUUIDPipe) id:string,@Body() b:any){return this.s.stationExtra(id,staffActor(r),'photos',b);}
+ @Patch(':id/location') @RequirePermissions('station.update') location(@Req() r:any,@Param('id',ParseUUIDPipe) id:string,@Body() b:any){return this.s.location(id,staffActor(r),b);}
+ @Get(':id/tariffs') @RequirePermissions('tariff.view') assignments(@Req() r:any,@Param('id',ParseUUIDPipe) id:string){staffActor(r);return this.s.assignments('station',id);}
+ @Post(':id/tariffs') @RequirePermissions('tariff.update') assign(@Req() r:any,@Param('id',ParseUUIDPipe) id:string,@Body() b:any){return this.s.assign('station',id,staffActor(r),b);}
+ @Get() @RequirePermissions('station.view') list(@Req() r:any,@Query() q:any){staffActor(r);return this.s.list('stations',q);}
+ @Patch(':id/status') @RequirePermissions('station.update') lifecycle(@Req() r:any,@Param('id',ParseUUIDPipe) id:string,@Body() b:any){return this.s.lifecycle('stations',id,staffActor(r),b);}
+ @Patch(':id') @RequirePermissions('station.update') update(@Req() r:any,@Param('id',ParseUUIDPipe) id:string,@Body() b:any){return this.s.update('stations',id,staffActor(r),b);}
+ @Get('nearby') @RequirePermissions('station.view') nearby(@Req() r:any,@Query() q:any){staffActor(r);return this.s.nearby(q);}
+ @Get(':id') @RequirePermissions('station.view') detail(@Req() r:any,@Param('id',ParseUUIDPipe) id:string){staffActor(r);return this.s.detail('stations',id);}
+ @Post() @RequirePermissions('station.create') create(@Req() r:any,@Body() b:any){return this.s.create('stations',staffActor(r),b);}
 }
 @Controller('chargers') @UseGuards(AuthenticationGuard,PermissionGuard)
 export class ChargersController {
@@ -1636,7 +1627,7 @@ export class ChargersController {
     @Req() r:any,
     @Param('id',ParseUUIDPipe) id:string
  ){
-    root(r);
+    staffActor(r);
     return this.s.editableChargerConfiguration(id);
  }
 
@@ -1647,7 +1638,7 @@ export class ChargersController {
     @Param('id',ParseUUIDPipe) id:string,
     @Body() b:any
  ){
-    root(r);
+    staffActor(r);
     return this.s.editChargerConfiguration(r,id,b);
  }
 
@@ -1662,17 +1653,17 @@ export class ChargersController {
   @Req() r:any,
   @Body() b:any
  ){
-  return this.s.configureCharger(root(r),b);
+  return this.s.configureCharger(staffActor(r),b);
  }
 
- @Delete(':id') @RequirePermissions('charger.delete') remove(@Req() r:any,@Param('id',ParseUUIDPipe) id:string,@Body() b:any){return this.s.hardDelete('chargers',id,root(r),b);}
+ @Delete(':id') @RequirePermissions('charger.delete') remove(@Req() r:any,@Param('id',ParseUUIDPipe) id:string,@Body() b:any){return this.s.hardDelete('chargers',id,staffActor(r),b);}
  @Get(':id/hardware')
  @RequirePermissions('charger.view','evse.view','connector.view')
  getHardware(
   @Req() r:any,
   @Param('id',ParseUUIDPipe) id:string
  ){
-  root(r);
+  staffActor(r);
   return this.s.chargerHardware(id);
  }
 
@@ -1682,7 +1673,7 @@ export class ChargersController {
   @Req() r:any,
   @Param('id',ParseUUIDPipe) id:string
  ){
-  root(r);
+  staffActor(r);
   return this.s.chargerStatusSnapshot(id);
  }
 
@@ -1696,42 +1687,42 @@ export class ChargersController {
   return this.s.setChargerStatusSigned(r,id,b);
  }
 
- @Get(':id/ocpp-identity') @RequirePermissions('charger.view') identity(@Req() r:any,@Param('id',ParseUUIDPipe) id:string){root(r);return this.s.ocppIdentity(id);}
- @Post(':id/ocpp-identity') @RequirePermissions('charger.update') register(@Req() r:any,@Param('id',ParseUUIDPipe) id:string,@Body() b:any){return this.s.registerIdentity(id,root(r),b);}
- @Patch(':id/hardware') @RequirePermissions('charger.update') hardware(@Req() r:any,@Param('id',ParseUUIDPipe) id:string,@Body() b:any){root(r);throw new EditChargerConflict('Use Signed Charger Status API');}
- @Get() @RequirePermissions('charger.view') list(@Req() r:any,@Query() q:any){root(r);return this.s.list('chargers',q);}
- @Patch(':id') @RequirePermissions('charger.update') update(@Req() r:any,@Param('id',ParseUUIDPipe) id:string,@Body() b:any){root(r);throw new EditChargerConflict('Use Edit Charger Configuration API');}
- @Get(':id') @RequirePermissions('charger.view') detail(@Req() r:any,@Param('id',ParseUUIDPipe) id:string){root(r);return this.s.detail('chargers',id);}
- @Post() @RequirePermissions('charger.create') create(@Req() r:any,@Body() b:any){return this.s.create('chargers',root(r),b);}
+ @Get(':id/ocpp-identity') @RequirePermissions('charger.view') identity(@Req() r:any,@Param('id',ParseUUIDPipe) id:string){staffActor(r);return this.s.ocppIdentity(id);}
+ @Post(':id/ocpp-identity') @RequirePermissions('charger.update') register(@Req() r:any,@Param('id',ParseUUIDPipe) id:string,@Body() b:any){return this.s.registerIdentity(id,staffActor(r),b);}
+ @Patch(':id/hardware') @RequirePermissions('charger.update') hardware(@Req() r:any,@Param('id',ParseUUIDPipe) id:string,@Body() b:any){staffActor(r);throw new EditChargerConflict('Use Signed Charger Status API');}
+ @Get() @RequirePermissions('charger.view') list(@Req() r:any,@Query() q:any){staffActor(r);return this.s.list('chargers',q);}
+ @Patch(':id') @RequirePermissions('charger.update') update(@Req() r:any,@Param('id',ParseUUIDPipe) id:string,@Body() b:any){staffActor(r);throw new EditChargerConflict('Use Edit Charger Configuration API');}
+ @Get(':id') @RequirePermissions('charger.view') detail(@Req() r:any,@Param('id',ParseUUIDPipe) id:string){staffActor(r);return this.s.detail('chargers',id);}
+ @Post() @RequirePermissions('charger.create') create(@Req() r:any,@Body() b:any){return this.s.create('chargers',staffActor(r),b);}
 }
 @Controller('evses') @UseGuards(AuthenticationGuard,PermissionGuard)
 export class EvsesController {
  constructor(private readonly s:InventoryService){}
- @Delete(':id') @RequirePermissions('evse.delete') remove(@Req() r:any,@Param('id',ParseUUIDPipe) id:string,@Body() b:any){root(r);throw new EditChargerConflict('Use Edit Charger Configuration API');}
- @Patch(':id/hardware') @RequirePermissions('evse.create') hardware(@Req() r:any,@Param('id',ParseUUIDPipe) id:string,@Body() b:any){root(r);throw new EditChargerConflict('Use Edit Charger Configuration API');}
- @Get() @RequirePermissions('evse.view') list(@Req() r:any,@Query() q:any){root(r);return this.s.list('evses',q);}
- @Get(':id') @RequirePermissions('evse.view') detail(@Req() r:any,@Param('id',ParseUUIDPipe) id:string){root(r);return this.s.detail('evses',id);}
- @Post() @RequirePermissions('evse.create') create(@Req() r:any,@Body() b:any){root(r);throw new EditChargerConflict('Use Charger Configuration API');}
+ @Delete(':id') @RequirePermissions('evse.delete') remove(@Req() r:any,@Param('id',ParseUUIDPipe) id:string,@Body() b:any){staffActor(r);throw new EditChargerConflict('Use Edit Charger Configuration API');}
+ @Patch(':id/hardware') @RequirePermissions('evse.create') hardware(@Req() r:any,@Param('id',ParseUUIDPipe) id:string,@Body() b:any){staffActor(r);throw new EditChargerConflict('Use Edit Charger Configuration API');}
+ @Get() @RequirePermissions('evse.view') list(@Req() r:any,@Query() q:any){staffActor(r);return this.s.list('evses',q);}
+ @Get(':id') @RequirePermissions('evse.view') detail(@Req() r:any,@Param('id',ParseUUIDPipe) id:string){staffActor(r);return this.s.detail('evses',id);}
+ @Post() @RequirePermissions('evse.create') create(@Req() r:any,@Body() b:any){staffActor(r);throw new EditChargerConflict('Use Charger Configuration API');}
 }
 @Controller('connectors') @UseGuards(AuthenticationGuard,PermissionGuard)
 export class ConnectorsController {
  constructor(private readonly s:InventoryService){}
- @Delete(':id') @RequirePermissions('connector.delete') remove(@Req() r:any,@Param('id',ParseUUIDPipe) id:string,@Body() b:any){root(r);throw new EditChargerConflict('Use Edit Charger Configuration API');}
- @Delete(':id/tariffs/:item') @RequirePermissions('tariff.update') cancel(@Req() r:any,@Param('id',ParseUUIDPipe) id:string,@Param('item',ParseUUIDPipe) item:string,@Body() b:any){return this.s.cancelAssignment('connector',id,item,root(r),b);}
- @Patch(':id/hardware') @RequirePermissions('connector.create') hardware(@Req() r:any,@Param('id',ParseUUIDPipe) id:string,@Body() b:any){root(r);throw new EditChargerConflict('Use Edit Charger Configuration API');}
- @Get(':id/tariffs') @RequirePermissions('tariff.view') assignments(@Req() r:any,@Param('id',ParseUUIDPipe) id:string){root(r);return this.s.assignments('connector',id);}
- @Post(':id/tariffs') @RequirePermissions('tariff.update') assign(@Req() r:any,@Param('id',ParseUUIDPipe) id:string,@Body() b:any){return this.s.assign('connector',id,root(r),b);}
- @Get() @RequirePermissions('connector.view') list(@Req() r:any,@Query() q:any){root(r);return this.s.list('connectors',q);}
- @Get(':id') @RequirePermissions('connector.view') detail(@Req() r:any,@Param('id',ParseUUIDPipe) id:string){root(r);return this.s.detail('connectors',id);}
- @Post() @RequirePermissions('connector.create') create(@Req() r:any,@Body() b:any){root(r);throw new EditChargerConflict('Use Charger Configuration API');}
+ @Delete(':id') @RequirePermissions('connector.delete') remove(@Req() r:any,@Param('id',ParseUUIDPipe) id:string,@Body() b:any){staffActor(r);throw new EditChargerConflict('Use Edit Charger Configuration API');}
+ @Delete(':id/tariffs/:item') @RequirePermissions('tariff.update') cancel(@Req() r:any,@Param('id',ParseUUIDPipe) id:string,@Param('item',ParseUUIDPipe) item:string,@Body() b:any){return this.s.cancelAssignment('connector',id,item,staffActor(r),b);}
+ @Patch(':id/hardware') @RequirePermissions('connector.create') hardware(@Req() r:any,@Param('id',ParseUUIDPipe) id:string,@Body() b:any){staffActor(r);throw new EditChargerConflict('Use Edit Charger Configuration API');}
+ @Get(':id/tariffs') @RequirePermissions('tariff.view') assignments(@Req() r:any,@Param('id',ParseUUIDPipe) id:string){staffActor(r);return this.s.assignments('connector',id);}
+ @Post(':id/tariffs') @RequirePermissions('tariff.update') assign(@Req() r:any,@Param('id',ParseUUIDPipe) id:string,@Body() b:any){return this.s.assign('connector',id,staffActor(r),b);}
+ @Get() @RequirePermissions('connector.view') list(@Req() r:any,@Query() q:any){staffActor(r);return this.s.list('connectors',q);}
+ @Get(':id') @RequirePermissions('connector.view') detail(@Req() r:any,@Param('id',ParseUUIDPipe) id:string){staffActor(r);return this.s.detail('connectors',id);}
+ @Post() @RequirePermissions('connector.create') create(@Req() r:any,@Body() b:any){staffActor(r);throw new EditChargerConflict('Use Charger Configuration API');}
 }
 @Controller('tariffs') @UseGuards(AuthenticationGuard,PermissionGuard)
 export class TariffsController {
  constructor(private readonly s:InventoryService){}
- @Delete(':id') @RequirePermissions('tariff.delete') remove(@Req() r:any,@Param('id',ParseUUIDPipe) id:string,@Body() b:any){return this.s.hardDelete('tariffs',id,root(r),b);}
- @Get() @RequirePermissions('tariff.view') list(@Req() r:any,@Query() q:any){root(r);return this.s.list('tariffs',q);}
- @Patch(':id/status') @RequirePermissions('tariff.update') lifecycle(@Req() r:any,@Param('id',ParseUUIDPipe) id:string,@Body() b:any){return this.s.lifecycle('tariffs',id,root(r),b);}
- @Patch(':id') @RequirePermissions('tariff.update') update(@Req() r:any,@Param('id',ParseUUIDPipe) id:string,@Body() b:any){return this.s.update('tariffs',id,root(r),b);}
- @Get(':id') @RequirePermissions('tariff.view') detail(@Req() r:any,@Param('id',ParseUUIDPipe) id:string){root(r);return this.s.detail('tariffs',id);}
- @Post() @RequirePermissions('tariff.create') create(@Req() r:any,@Body() b:any){return this.s.create('tariffs',root(r),b);}
+ @Delete(':id') @RequirePermissions('tariff.delete') remove(@Req() r:any,@Param('id',ParseUUIDPipe) id:string,@Body() b:any){return this.s.hardDelete('tariffs',id,staffActor(r),b);}
+ @Get() @RequirePermissions('tariff.view') list(@Req() r:any,@Query() q:any){staffActor(r);return this.s.list('tariffs',q);}
+ @Patch(':id/status') @RequirePermissions('tariff.update') lifecycle(@Req() r:any,@Param('id',ParseUUIDPipe) id:string,@Body() b:any){return this.s.lifecycle('tariffs',id,staffActor(r),b);}
+ @Patch(':id') @RequirePermissions('tariff.update') update(@Req() r:any,@Param('id',ParseUUIDPipe) id:string,@Body() b:any){return this.s.update('tariffs',id,staffActor(r),b);}
+ @Get(':id') @RequirePermissions('tariff.view') detail(@Req() r:any,@Param('id',ParseUUIDPipe) id:string){staffActor(r);return this.s.detail('tariffs',id);}
+ @Post() @RequirePermissions('tariff.create') create(@Req() r:any,@Body() b:any){return this.s.create('tariffs',staffActor(r),b);}
 }

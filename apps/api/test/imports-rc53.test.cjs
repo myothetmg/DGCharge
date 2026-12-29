@@ -1,7 +1,7 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
-const {ImportsService}=require('../dist/imports/imports');
-const root={id:'root-test',roles:['root_admin'],permissions:['fleet.create']};
+const {ImportsService}=require('../dist/modules/imports/imports');
+const root={id:'root-test',roles:['root_admin'],account_type:'application_user',permissions:['fleet.create']};
 const rows=[{fleet_code:'TEST-A',company_name:'Test A'}];
 function fixture(){
  process.env.AUTH_JWT_SECRET='rc53-unit-test-secret-not-for-production';

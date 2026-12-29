@@ -23,7 +23,7 @@ type Fleet={
 type Props={
  token:string
  permissions:string[]
- roles:string[]
+ accountType:string
  my:boolean
 }
 
@@ -34,17 +34,17 @@ type DriverList={
 }
 
 export default function DriverPage({
- token,permissions,roles,my
+ token,permissions,accountType,my
 }:Props){
 
  const notifyMutation = useNotification(my)
  const t=(en:string,mm:string)=>my?mm:en
- const root=roles.includes('root_admin')
- const manager=roles.includes('fleet_manager')
+ const staff=accountType==='application_user'
+ const manager=accountType==='fleet_manager'
  const can=(p:string)=>permissions.includes(p)
 
  const [type,setType]=useState<'individual'|'fleet'>(
-  root?'individual':'fleet'
+  staff?'individual':'fleet'
  )
 
  const [fleets,setFleets]=useState<Fleet[]>([])
@@ -71,7 +71,7 @@ export default function DriverPage({
   :fleetId?'/fleets/'+fleetId+'/drivers':''
 
  const permitted=can('driver.view')&&(
-  type==='individual'?root:root||manager
+  type==='individual'?staff:staff||manager
  )
 
  async function api<T>(
@@ -269,7 +269,7 @@ export default function DriverPage({
  function changeType(next:'individual'|'fleet'){
 
   if(busy||mode)return
-  if(next==='individual'&&!root)return
+  if(next==='individual'&&!staff)return
 
   setType(next)
   setRows([])
@@ -423,7 +423,7 @@ export default function DriverPage({
   ['Account ID',selected?.user_id]
  ]
 
- if(!root&&!manager)
+ if(!staff&&!manager)
   return <section className="dg-admin-card">
    {t('Access denied.','လုပ်ပိုင်ခွင့်မရှိပါ။')}
   </section>
@@ -432,7 +432,7 @@ export default function DriverPage({
 
   <header className="iam-profile-tabs">
 
-   {root&&<button
+   {staff&&<button
     disabled={busy||!!mode}
     aria-pressed={type==='individual'}
     onClick={()=>changeType('individual')}>

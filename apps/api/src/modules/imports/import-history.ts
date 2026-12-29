@@ -5,10 +5,10 @@ import {columns} from './imports';
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const projection='h.id,h.import_type,h.fleet_id,h.total_records,h.actor_id,h.created_at';
 export function historyFilter(u:any,q:any){
- if(!u.roles.includes('root_admin')&&!u.roles.includes('fleet_manager'))throw new ForbiddenException();
+ if(!['application_user','fleet_manager'].includes(u.account_type)||!u.id)throw new ForbiddenException();
  const values:unknown[]=[];const where:string[]=[];
  const add=(sql:string,v:unknown)=>{values.push(v);where.push(sql.replace('?', '$'+values.length));};
- if(!u.roles.includes('root_admin'))add('EXISTS (SELECT 1 FROM user_fleet_assignments a WHERE a.user_id=? AND a.fleet_id=h.fleet_id AND a.revoked_at IS NULL)',u.id);
+ if(u.account_type!=='application_user')add('EXISTS (SELECT 1 FROM user_fleet_assignments a WHERE a.user_id=? AND a.fleet_id=h.fleet_id AND a.revoked_at IS NULL)',u.id);
  for(const k of Object.keys(q))if(!['type','fleet_id','actor_id','from','to','page','limit'].includes(k))throw new BadRequestException('Unknown filter');
  if(q.type!==undefined){if(typeof q.type!=='string'||!Object.hasOwn(columns,q.type))throw new BadRequestException('Invalid type');add('h.import_type=?',q.type);}
  for(const k of ['fleet_id','actor_id'])if(q[k]!==undefined){if(typeof q[k]!=='string'||!uuid.test(q[k]))throw new BadRequestException('Invalid '+k);add('h.'+k+'=?',q[k]);}

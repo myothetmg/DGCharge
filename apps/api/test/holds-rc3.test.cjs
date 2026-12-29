@@ -1,4 +1,4 @@
-const {test}=require('node:test');const assert=require('node:assert/strict');const {holdArgs,HoldService}=require('../dist/wallet/holds');
+const {test}=require('node:test');const assert=require('node:assert/strict');const {holdArgs,HoldService}=require('../dist/modules/wallets/holds');
 const id='12345678-1234-1234-1234-123456789abc';const r={operation:'reserve',wallet_id:id,actor_id:id,amount:'9007199254740993',expires_at:'2030-01-01T00:00:00Z',idempotency_key:'rc3-test-key-0001'};
 test('RC3 exact amount',()=>assert.equal(holdArgs(r)[3],r.amount));
 test('RC3 reject numeric amount',()=>assert.throws(()=>holdArgs({...r,amount:10})));

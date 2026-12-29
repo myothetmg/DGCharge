@@ -8,7 +8,7 @@ type Page<T>={items:T[];total:number;total_pages:number}
 export default function PartnerPage({token,permissions,roles,my}:{token:string;permissions:string[];roles:string[];my:boolean}){
  const notifyMutation = useNotification(my)
  const t=(a:string,b:string)=>my?b:a
- const can=(p:string)=>roles.includes('root_admin')&&permissions.includes('partner.'+p)
+ const can=(p:string)=>permissions.includes('partner.'+p)
  const [rows,setRows]=useState<Partner[]>([]),[summary,setSummary]=useState<{total:number;active:number;inactive:number}>(),[total,setTotal]=useState(0),[page,setPage]=useState(1),[search,setSearch]=useState(''),[filter,setFilter]=useState(''),[revision,refresh]=useState(0)
  const [mode,setMode]=useState(''),[row,setRow]=useState<Partner>(),[busy,setBusy]=useState(false),[loading,setLoading]=useState(false),[error,setError]=useState(''),[stations,setStations]=useState<Page<Station>>(),[sp,setSp]=useState(1)
  async function api<T>(path:string,method='GET',body?:object):Promise<T>{

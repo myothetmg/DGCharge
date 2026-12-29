@@ -86,7 +86,11 @@ const myanmar: Record<string,string> = {
   "Assigned roles": "သတ်မှတ်ထားသော အခန်းကဏ္ဍများ",
   "Selected": "ရွေးထားသည်",
   "Select entire module": "အပိုင်းတစ်ခုလုံးရွေးရန်",
-  "Replace permissions and revoke affected sessions?": "ခွင့်ပြုချက်များပြောင်းပြီး ဆက်ရှင်များ ရုပ်သိမ်းမလား။"
+  "Replace permissions and revoke affected sessions?": "ခွင့်ပြုချက်များပြောင်းပြီး ဆက်ရှင်များ ရုပ်သိမ်းမလား။",
+  "Role permissions are protected": "ဤအခန်းကဏ္ဍ၏ ခွင့်ပြုချက်များကို ကာကွယ်ထားသည်။",
+  "Permissions to add": "ထည့်မည့် ခွင့်ပြုချက်များ",
+  "Permissions to remove": "ဖယ်ရှားမည့် ခွင့်ပြုချက်များ",
+  "Users assigned to this role will need to sign in again.": "ဤအခန်းကဏ္ဍရှိ အသုံးပြုသူများ ပြန်လည်ဝင်ရောက်ရန် လိုအပ်ပါမည်။"
 }
 export const translate=(my:boolean)=>(label:string)=>my?(myanmar[label]??label):label
 const words:Record<string,string>={

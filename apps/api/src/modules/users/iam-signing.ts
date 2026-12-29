@@ -40,6 +40,13 @@ export function iamIdentity(r: any): IamIdentity {
     };
 }
 
+export function rolePermissionIdentity(r: any): IamIdentity {
+    if (!r.identity?.roles?.some((role: string) => role === 'root_admin' || role === 'admin')) {
+        throw new ForbiddenException('Administrator required');
+    }
+    return { actor: uuid(r.identity.id), sid: uuid(r.identity.sid) };
+}
+
 function targetId(
     identity: IamIdentity,
     target: string,
@@ -213,10 +220,7 @@ export async function signedPasswordReset(
 
     const digest = await c.query(
         `SELECT encode(
-            public.digest(
-                convert_to($1::jsonb::text,'UTF8'),
-                'sha256'
-            ),
+            pg_catalog.sha256(convert_to($1::jsonb::text,'UTF8')),
             'hex'
         ) AS hash`,
         [payload],
@@ -381,10 +385,7 @@ export async function signedStaffCreate(
 
     const digest = await c.query(
         `SELECT encode(
-            public.digest(
-                convert_to($1::jsonb::text,'UTF8'),
-                'sha256'
-            ),
+            pg_catalog.sha256(convert_to($1::jsonb::text,'UTF8')),
             'hex'
         ) AS hash`,
         [payload],
@@ -532,7 +533,7 @@ export async function signedManage(
 
 export async function signedManageJson(c: PoolClient, identity: IamIdentity, target: string, op: string, input: object): Promise<string> {
     const id = uuid(target), nonce = randomUUID(), payload = JSON.stringify(input);
-    const digest = await c.query("SELECT encode(public.digest(convert_to($1::jsonb::text,'UTF8'),'sha256'),'hex') AS hash", [payload]);
+    const digest = await c.query("SELECT encode(pg_catalog.sha256(convert_to($1::jsonb::text,'UTF8')),'hex') AS hash", [payload]);
     const hash = digest.rows[0]?.hash;
     if (typeof hash !== 'string' || !/^[0-9a-f]{64}$/.test(hash)) throw new Error('Invalid digest');
     const exp = expiry();
@@ -540,6 +541,22 @@ export async function signedManageJson(c: PoolClient, identity: IamIdentity, tar
     return execute(async () => {
         const r = await c.query('SELECT public.dg_iam_manage_json_signed($1::uuid,$2::uuid,$3::bigint,$4::text,$5::uuid,$6::text,$7::uuid,$8::jsonb) AS id',[identity.actor,identity.sid,exp,sig,nonce,op,id,payload]);
         if(r.rows[0]?.id !== id) throw new Error('Invalid IAM result');
+        return id;
+    });
+}
+
+export async function signedReplaceRolePermissions(c: PoolClient, identity: IamIdentity, target: string, expected: string[], desired: string[]): Promise<string> {
+    const id = uuid(target), nonce = randomUUID();
+    const payload = JSON.stringify({expected_ids: expected, permission_ids: desired});
+    const result = await c.query("SELECT encode(pg_catalog.sha256(convert_to($1::jsonb::text,'UTF8')),'hex') AS hash", [payload]);
+    const hash = result.rows[0]?.hash;
+    if (typeof hash !== 'string' || !/^[0-9a-f]{64}$/.test(hash)) throw new Error('Invalid digest');
+    const exp = expiry();
+    const signature = sign(['iam.role.permissions.replace',identity.actor,identity.sid,exp,nonce,id,hash].join('|'));
+    return execute(async () => {
+        const saved = await c.query('SELECT public.dg_role_permissions_replace_signed($1::uuid,$2::uuid,$3::bigint,$4::text,$5::uuid,$6::uuid,$7::jsonb) AS id',
+            [identity.actor,identity.sid,exp,signature,nonce,id,payload]);
+        if (saved.rows[0]?.id !== id) throw new Error('Invalid permission matrix result');
         return id;
     });
 }

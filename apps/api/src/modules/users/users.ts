@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { IamIdentity, iamIdentity, signedChange, signedPasswordReset, signedRevoke, signedStaffCreate, signedManageJson } from './iam-signing';
+import { IamIdentity, iamIdentity, rolePermissionIdentity, signedChange, signedPasswordReset, signedRevoke, signedStaffCreate, signedManageJson, signedReplaceRolePermissions } from './iam-signing';
 import { Controller, Get, Post, Patch, Delete, Body, Param, Query, Req, UseGuards, Injectable, ForbiddenException, BadRequestException, NotFoundException, ConflictException, ParseUUIDPipe } from '@nestjs/common';
 import { AuthenticationGuard, PermissionGuard, RequirePermissions } from '../auth/guards';
 import { Database } from '../../core/database';
@@ -8,6 +8,7 @@ import { PoolClient } from 'pg';
 const text=(v:unknown,max:number)=>{if(typeof v!=='string'||!v.trim()||v.length>max)throw new BadRequestException('Invalid field');return v.trim();};
 const codes=(v:unknown)=>{if(!Array.isArray(v)||!v.length||v.length>50)throw new BadRequestException('Invalid list');return [...new Set(v.map(x=>text(x,100).toLowerCase()))];};
 const root=(r:any)=>{if(!r.identity?.roles.includes('root_admin'))throw new ForbiddenException('Root administrator required');return String(r.identity.id);};
+const administrator=(r:any)=>{if(!r.identity?.roles?.some((role:string)=>role==='root_admin'||role==='admin'))throw new ForbiddenException('Administrator required');};
 const fields='ARRAY(SELECT r.role_code FROM user_roles ur JOIN roles r ON r.id=ur.role_id WHERE ur.user_id=u.id AND (ur.expires_at IS NULL OR ur.expires_at>now()) ORDER BY r.role_code) AS roles,u.station_scope,u.id,u.username,u.email,u.phone,u.status,u.created_at,u.updated_at,p.full_name';
 @Injectable()
 export class UsersService {
@@ -212,29 +213,30 @@ root(r);return (await this.s.db.query("SELECT id,actor_user_id,action,entity_id,
 @Controller('roles') @UseGuards(AuthenticationGuard,PermissionGuard)
 export class RolesController {
  constructor(private readonly s:UsersService){}
- @Get() @RequirePermissions('role.view') async list(@Req() r:any){root(r);return (await this.s.db.query('SELECT r.*, (SELECT count(DISTINCT ur.user_id)::int FROM user_roles ur JOIN users u ON u.id=ur.user_id WHERE ur.role_id=r.id AND u.deleted_at IS NULL AND (ur.expires_at IS NULL OR ur.expires_at>now())) user_count,(SELECT count(*)::int FROM role_permissions rp WHERE rp.role_id=r.id) permission_count FROM roles r ORDER BY role_code')).rows;}
- @Get(':id') @RequirePermissions('role.view') async detail(@Req() r:any,@Param('id',ParseUUIDPipe) id:string){root(r);const x=await this.s.db.query('SELECT * FROM roles WHERE id=$1',[id]);if(!x.rowCount)throw new NotFoundException();return x.rows[0];}
+ @Get() @RequirePermissions('role.view') async list(@Req() r:any){administrator(r);
+  const canManage=['role.view','permission.view','permission.manage'].every(code=>r.identity.permissions.includes(code));
+  return (await this.s.db.query(`SELECT r.*, (SELECT count(DISTINCT ur.user_id)::int FROM user_roles ur JOIN users u ON u.id=ur.user_id WHERE ur.role_id=r.id AND u.deleted_at IS NULL AND (ur.expires_at IS NULL OR ur.expires_at>now())) user_count,
+   (SELECT count(*)::int FROM role_permissions rp WHERE rp.role_id=r.id) permission_count,
+   ($1::boolean AND r.role_code<>'root_admin' AND ($2::boolean OR (r.role_code<>'admin' AND NOT EXISTS(
+      SELECT 1 FROM user_roles assigned JOIN user_roles elevated ON elevated.user_id=assigned.user_id JOIN roles privileged ON privileged.id=elevated.role_id
+      WHERE assigned.role_id=r.id AND privileged.role_code IN ('root_admin','admin')
+   )))) AS can_manage_permissions FROM roles r ORDER BY role_code`,[canManage,r.identity.roles.includes('root_admin')])).rows;
+ }
+ @Get(':id') @RequirePermissions('role.view') async detail(@Req() r:any,@Param('id',ParseUUIDPipe) id:string){administrator(r);const x=await this.s.db.query('SELECT * FROM roles WHERE id=$1',[id]);if(!x.rowCount)throw new NotFoundException();return x.rows[0];}
  @Post() @RequirePermissions('role.manage') create(@Req() r:any,@Body() b:any){const identity=iamIdentity(r),code=text(b?.role_code,50).toLowerCase(),name=text(b?.role_name,100),description=b.description==null?null:text(b.description,1000);return this.s.db.transaction(async c=>{const id=await signedManageJson(c,identity,randomUUID(),'role.create',{code,name,description});return (await c.query('SELECT * FROM roles WHERE id=$1',[id])).rows[0];});}
  @Patch(':id') @RequirePermissions('role.manage') update(@Req() r:any,@Param('id',ParseUUIDPipe) id:string,@Body() b:any){const name=text(b?.role_name,100);return this.s.db.transaction(async c=>{await signedManageJson(c,iamIdentity(r),id,'role.update',{name});return {id,role_name:name};});}
  @Delete(':id') @RequirePermissions('role.manage') remove(@Req() r:any,@Param('id',ParseUUIDPipe) id:string){return this.s.db.transaction(async c=>{await signedManageJson(c,iamIdentity(r),id,'role.delete',{});return {removed:true};});}
- @Get(':id/permissions') @RequirePermissions('role.view') async assigned(@Req() r:any,@Param('id',ParseUUIDPipe) id:string){root(r);return (await this.s.db.query('SELECT p.id,p.permission_code FROM role_permissions rp JOIN permissions p ON p.id=rp.permission_id WHERE rp.role_id=$1 ORDER BY p.permission_code',[id])).rows;}
+ @Get(':id/permissions') @RequirePermissions('role.view') async assigned(@Req() r:any,@Param('id',ParseUUIDPipe) id:string){administrator(r);return (await this.s.db.query('SELECT p.id,p.permission_code FROM role_permissions rp JOIN permissions p ON p.id=rp.permission_id WHERE rp.role_id=$1 ORDER BY p.permission_code',[id])).rows;}
  @Patch(':id/permissions') @RequirePermissions('permission.manage','role.view','permission.view')
  async replace(@Req() r:any,@Param('id',ParseUUIDPipe) id:string,@Body() b:any){
-   const actor=iamIdentity(r);
+   const actor=rolePermissionIdentity(r);
    const parse=(ids:unknown)=>{
-     if(!Array.isArray(ids)||ids.some(x=>typeof x!=='string'||!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(x)))throw new BadRequestException();
-     return new Set<string>(ids);
+     if(!Array.isArray(ids)||ids.length>512||ids.some(x=>typeof x!=='string'||!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(x)))throw new BadRequestException();
+     return [...new Set<string>(ids)].sort();
    };
    const desired=parse(b?.permission_ids),expected=parse(b?.expected_ids);
    return this.s.db.transaction(async c=>{
-     await c.query('SELECT pg_advisory_xact_lock(82472002)');
-     const role=(await c.query('SELECT role_code,is_system_role FROM roles WHERE id=$1',[id])).rows[0];
-     if(!role||role.is_system_role!==false||role.role_code==='root_admin')throw new ForbiddenException();
-     const current=new Set<string>((await c.query('SELECT permission_id FROM role_permissions WHERE role_id=$1',[id])).rows.map(x=>x.permission_id));
-     if(current.size!==expected.size||[...expected].some(x=>!current.has(x)))throw new ConflictException();
-     for(const pid of current)if(!desired.has(pid))await signedManageJson(c,actor,id,'role.revoke',{permission_id:pid});
-     const add=[...desired].filter(x=>!current.has(x));
-     for(let i=0;i<add.length;i+=50)await signedManageJson(c,actor,id,'role.grant',{permission_ids:add.slice(i,i+50)});
+     await signedReplaceRolePermissions(c,actor,id,expected,desired);
      return {id};
    });
  }
@@ -242,4 +244,4 @@ export class RolesController {
  @Delete(':id/permissions/:pid') @RequirePermissions('permission.manage') revoke(@Req() r:any,@Param('id',ParseUUIDPipe) id:string,@Param('pid',ParseUUIDPipe) pid:string){return this.s.db.transaction(async c=>{await signedManageJson(c,iamIdentity(r),id,'role.revoke',{permission_id:pid});return {removed:true};});}
 }
 @Controller('permissions') @UseGuards(AuthenticationGuard,PermissionGuard)
-export class PermissionsController {constructor(private readonly s:UsersService){} @Get() @RequirePermissions('permission.view') async list(@Req() r:any){root(r);return (await this.s.db.query('SELECT p.*,ARRAY(SELECT r.role_code FROM role_permissions rp JOIN roles r ON r.id=rp.role_id WHERE rp.permission_id=p.id ORDER BY r.role_code) assigned_roles FROM permissions p ORDER BY module_code,permission_code')).rows;}}
+export class PermissionsController {constructor(private readonly s:UsersService){} @Get() @RequirePermissions('permission.view') async list(@Req() r:any){administrator(r);return (await this.s.db.query('SELECT p.*,ARRAY(SELECT r.role_code FROM role_permissions rp JOIN roles r ON r.id=rp.role_id WHERE rp.permission_id=p.id ORDER BY r.role_code) assigned_roles FROM permissions p ORDER BY module_code,permission_code')).rows;}}

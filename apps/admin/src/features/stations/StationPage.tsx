@@ -9,7 +9,7 @@ type Props={token:string;permissions:string[];roles:string[];my:boolean}
 export default function StationPage({token,permissions,roles,my}:Props){
  const notifyMutation = useNotification(my)
  const t=(en:string,mm:string)=>my?mm:en
- const can=(p:string)=>roles.includes('root_admin')&&permissions.includes('station.'+p)
+ const can=(p:string)=>permissions.includes('station.'+p)
  const [rows,setRows]=useState<Station[]>([]),[total,setTotal]=useState(0),[page,setPage]=useState(1),[search,setSearch]=useState(''),[revision,refresh]=useState(0)
  const [partners,setPartners]=useState<{id:string;partner_code:string;partner_name:string}[]>([]),[partnerLoading,setPartnerLoading]=useState(false),[partnerError,setPartnerError]=useState(false)
 

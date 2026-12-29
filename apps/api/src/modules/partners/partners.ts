@@ -21,7 +21,7 @@ const fields = `
 `;
 
 function actor(r: any): string {
-  if (!r.identity?.roles?.includes('root_admin'))
+  if (r.identity?.account_type!=='application_user'||!r.identity.id)
     throw new ForbiddenException();
 
   return String(r.identity.id);

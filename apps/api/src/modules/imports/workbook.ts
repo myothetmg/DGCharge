@@ -1,7 +1,8 @@
 import {BadRequestException} from '@nestjs/common';
 const ExcelJS=require('exceljs');
 const yauzl=require('yauzl');
-export const MAX_UPLOAD=5*1024*1024;
+const maxUploadMb = process.env.VERCEL ? 4 : 5;
+export const MAX_UPLOAD=maxUploadMb*1024*1024;
 const MAX_EXPANDED=24*1024*1024;
 function invalid(message:string):never{throw new BadRequestException(message);}
 // Read every entry before handing the archive to the workbook parser.
@@ -12,7 +13,7 @@ export function inspectZip(buffer:Buffer):Promise<void>{return new Promise((reso
  if(err)return fail();zip=z;z.on('error',fail);z.on('end',()=>{if(done)return;if(!names.has('[Content_Types].xml')||!names.has('xl/workbook.xml'))return fail();done=true;resolve();});
  z.on('entry',(e:any)=>{if(done)return;const n=e.fileName;if(++count>128||names.has(n)||n.includes('..')||n.startsWith('/')||(e.generalPurposeBitFlag&1)||e.uncompressedSize>MAX_EXPANDED||total+e.uncompressedSize>MAX_EXPANDED||/externalLinks|vbaProject|embeddings/i.test(n))return fail();names.add(n);if(n.endsWith('/')){z.readEntry();return;}z.openReadStream(e,(error:any,stream:any)=>{if(error)return fail();let size=0;const chunks:Buffer[]=[];stream.on('error',fail);stream.on('data',(chunk:Buffer)=>{if(done)return;size+=chunk.length;total+=chunk.length;if(total>MAX_EXPANDED||size>e.uncompressedSize){stream.destroy();fail();return;}if(/\.(xml|rels)$/i.test(n))chunks.push(chunk);});stream.on('end',()=>{if(done)return;if(size!==e.uncompressedSize)return fail();const xml=Buffer.concat(chunks).toString('utf8');if(/<!DOCTYPE|<!ENTITY|TargetMode\s*=\s*["']External/i.test(xml))return fail();if(/^xl\/worksheets\/[^/]+\.xml$/.test(n)){for(const m of xml.matchAll(/\br\s*=\s*["']([A-Z]*)(\d+)["']/g)){if(Number(m[2])>10001||m[1].length>2)return fail();}}z.readEntry();});});});z.readEntry();});});}
 export async function parseWorkbook(file:any,headers:string[]):Promise<{rows:any[];numbers:number[]}>{
- if(!file||!Buffer.isBuffer(file.buffer)||!file.buffer.length||file.buffer.length>MAX_UPLOAD||typeof file.originalname!=='string'||!/\.xlsx$/i.test(file.originalname))invalid('A valid .xlsx file up to 5 MB is required');
+ if(!file||!Buffer.isBuffer(file.buffer)||!file.buffer.length||file.buffer.length>MAX_UPLOAD||typeof file.originalname!=='string'||!/\.xlsx$/i.test(file.originalname))invalid(`A valid .xlsx file up to ${maxUploadMb} MB is required`);
  await inspectZip(file.buffer);const workbook=new ExcelJS.Workbook();try{await workbook.xlsx.load(file.buffer);}catch{invalid('Malformed XLSX workbook');}
  if(workbook.worksheets.length!==1)invalid('Exactly one worksheet required');const sheet=workbook.worksheets[0];if(sheet.rowCount>10001||sheet.columnCount>headers.length)invalid('Unexpected worksheet dimensions');
  const rows:any[]=[];const numbers:number[]=[];

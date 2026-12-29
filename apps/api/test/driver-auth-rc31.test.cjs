@@ -1,4 +1,4 @@
-const test=require('node:test');const assert=require('node:assert/strict');const {passwordOf,purposeOf,otpDigest,testAllowed}=require('../dist/auth/driver-auth');
+const test=require('node:test');const assert=require('node:assert/strict');const {passwordOf,purposeOf,otpDigest,testAllowed}=require('../dist/modules/auth/driver-auth');
 test('password confirmation',()=>assert.throws(()=>passwordOf({password:'Abcd123!',confirm_password:'wrong'})));
 test('password policy',()=>assert.equal(passwordOf({password:'Abcd123!',confirm_password:'Abcd123!'}),'Abcd123!'));
 test('purpose allowlist',()=>assert.throws(()=>purposeOf('staff_reset')));

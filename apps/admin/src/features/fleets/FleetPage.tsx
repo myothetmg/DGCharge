@@ -26,19 +26,19 @@ type Manager={
 type Props={
  token:string
  permissions:string[]
- roles:string[]
+ accountType:string
  my:boolean
 }
 
 export default function FleetPage({
- token,permissions,roles,my
+ token,permissions,accountType,my
 }:Props){
 
  const notifyMutation = useNotification(my)
  const t=(en:string,mm:string)=>my?mm:en
- const root=roles.includes('root_admin')
+ const staff=accountType==='application_user'
  const can=(p:string)=>permissions.includes(p)
- const manage=root&&can('fleet.manager_manage')
+ const manage=can('fleet.manager_manage')
 
  const [rows,setRows]=useState<Fleet[]>([])
  const [managers,setManagers]=useState<Manager[]>([])
@@ -283,7 +283,7 @@ export default function FleetPage({
     <RefreshCw size={18}/>{t('Refresh','ပြန်လည်ရယူရန်')}
    </button>
 
-   {root&&can('fleet.create')&&
+   {staff&&can('fleet.create')&&
     <button className="iam-primary" disabled={busy}
      onClick={()=>{
       setSelected(undefined)
@@ -327,7 +327,7 @@ export default function FleetPage({
         <Eye size={18}/>
        </button>
 
-       {root&&can('fleet.update')&&
+       {can('fleet.update')&&
         <button disabled={busy}
          title="Edit fleet" aria-label="Edit fleet"
          onClick={()=>run(()=>openFleet(f.id,'edit'))}>

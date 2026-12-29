@@ -24,6 +24,7 @@ out/
 *.jks
 *.keystore
 .npmrc
+.vercel/
 secrets/
 credentials/
 
@@ -106,5 +107,7 @@ coverage/
 
 # Database baseline requires security review
 /database/baseline/000-consolidated-schema.sql
+/DG_Database.sql
+/DG_Database_full.sql
 
 # END DGCHARGE DEVELOPMENT SECURITY

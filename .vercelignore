@@ -1,0 +1,8 @@
+tmp/
+DG_Database*.sql
+*.backup
+*.dump
+database/
+tests/
+.env
+.env.*

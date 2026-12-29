@@ -13,6 +13,13 @@ import {normalizePhone,nameOf} from '../fleets/drivers';
 import {plate,fields} from '../fleets/vehicles';
 import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
+const importTemplates:Record<string,()=>Buffer> = {
+  'fleet-companies': () => readFileSync(resolve(__dirname,'../../../../../templates/Fleet_Companies.xlsx')),
+  'individual-drivers': () => readFileSync(resolve(__dirname,'../../../../../templates/Individual_Drivers.xlsx')),
+  'fleet-drivers': () => readFileSync(resolve(__dirname,'../../../../../templates/Fleet_Drivers.xlsx')),
+  'fleet-vehicles': () => readFileSync(resolve(__dirname,'../../../../../templates/Fleet_Vehicles.xlsx')),
+  'vehicle-assignments': () => readFileSync(resolve(__dirname,'../../../../../templates/Vehicle_Assignments.xlsx'))
+};
 export const columns:Record<string,string[]> = {"fleet-companies": ["fleet_code", "company_name", "company_phone", "company_email", "company_address", "notes"], "individual-drivers": ["phone", "full_name"], "fleet-drivers": ["phone", "full_name"], "fleet-vehicles": ["plate_number", "brand", "model"], "vehicle-assignments": ["driver_phone", "plate_number"]};
 const perms:Record<string,string>={'fleet-companies':'fleet.create','individual-drivers':'driver.create','fleet-drivers':'driver.create','fleet-vehicles':'fleet.vehicle.create','vehicle-assignments':'fleet.vehicle.assign'};
 export function validateRow(type:string,b:any){
@@ -26,9 +33,9 @@ export function validateRow(type:string,b:any){
 }
 @Injectable() export class ImportsService {
  constructor(private readonly db:Database,private readonly fleets:FleetService,private readonly drivers:DriverService,private readonly vehicles:VehicleService){}
- authorize(u:any,t:string){if(!Object.hasOwn(columns,t))throw new BadRequestException('Unknown import type');if(!u.permissions.includes(perms[t])||(!u.roles.includes('root_admin')&&(!u.roles.includes('fleet_manager')||['fleet-companies','individual-drivers'].includes(t))))throw new ForbiddenException();}
+ authorize(u:any,t:string){if(!Object.hasOwn(columns,t))throw new BadRequestException('Unknown import type');if(!u.permissions.includes(perms[t])||(u.account_type!=='application_user'&&(u.account_type!=='fleet_manager'||['fleet-companies','individual-drivers'].includes(t))))throw new ForbiddenException();}
  async preview(u:any,b:any,client?:PoolClient){const t=b?.type;this.authorize(u,t);const f=b.fleet_id??null;const scoped=!['fleet-companies','individual-drivers'].includes(t);if(scoped?(typeof f!=='string'||! /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(f)):f!==null)throw new BadRequestException('Invalid fleet_id');if(!Array.isArray(b.rows)||!b.rows.length||b.rows.length>1000)throw new BadRequestException('1 to 1000 rows required');
- return (client ? (work:(c:PoolClient)=>Promise<any>)=>work(client) : this.db.transaction.bind(this.db))(async c=>{if(scoped){if(!u.roles.includes('root_admin')&&!(await c.query('SELECT id FROM user_fleet_assignments WHERE user_id=$1 AND fleet_id=$2 AND revoked_at IS NULL FOR SHARE',[u.id,f])).rowCount)throw new ForbiddenException();if(!(await c.query('SELECT id FROM fleets WHERE id=$1 AND deleted_at IS NULL',[f])).rowCount)throw new NotFoundException();}
+ return (client ? (work:(c:PoolClient)=>Promise<any>)=>work(client) : this.db.transaction.bind(this.db))(async c=>{if(scoped){if(u.account_type!=='application_user'&&!(await c.query('SELECT id FROM user_fleet_assignments WHERE user_id=$1 AND fleet_id=$2 AND revoked_at IS NULL FOR SHARE',[u.id,f])).rowCount)throw new ForbiddenException();if(!(await c.query('SELECT id FROM fleets WHERE id=$1 AND deleted_at IS NULL',[f])).rowCount)throw new NotFoundException();}
  const seen=new Set<string>();const errors:{row:number;message:string}[]=[];let valid=0;
  for(let i=0;i<b.rows.length;i++){let v:any;try{v=validateRow(t,b.rows[i]);}catch(e){errors.push({row:i+2,message:(e as Error).message});continue;}const key=v.fleet_code??v.phone??v.plate_number;if(seen.has(key)){errors.push({row:i+2,message:'Duplicate in file'});continue;}seen.add(key);let conflict=false;
  if(t==='fleet-companies')conflict=!!(await c.query('SELECT 1 FROM fleets WHERE upper(fleet_code)=$1',[key])).rowCount;
@@ -47,7 +54,7 @@ export function validateRow(type:string,b:any){
   return this.db.transaction(async c=>{
    await c.query('SELECT pg_advisory_xact_lock(632053)');
    const f=b.fleet_id??null;
-   if(f&&!u.roles.includes('root_admin')&&!(await c.query('SELECT id FROM user_fleet_assignments WHERE user_id=$1 AND fleet_id=$2 AND revoked_at IS NULL FOR SHARE',[u.id,f])).rowCount)throw new ForbiddenException();
+   if(f&&u.account_type!=='application_user'&&!(await c.query('SELECT id FROM user_fleet_assignments WHERE user_id=$1 AND fleet_id=$2 AND revoked_at IS NULL FOR SHARE',[u.id,f])).rowCount)throw new ForbiddenException();
    const prior=(await c.query('SELECT request_hash,result FROM dg_import_commits WHERE actor_id=$1 AND idempotency_key=$2',[u.id,b.idempotency_key])).rows[0];if(prior){if(prior.request_hash!==digest)throw new ConflictException('Idempotency key already used');return prior.result;}
    if(token.expires<Date.now())throw new BadRequestException('Preview expired');
    // Revalidate inside the shared import transaction.
@@ -55,7 +62,7 @@ export function validateRow(type:string,b:any){
    const preview=await this.preview(u,b,c);if(!preview.ready)throw new ConflictException({message:'Import validation failed',errors:preview.errors});
    const batchId=randomUUID();
    await c.query("SELECT set_config('dgcharge.import_batch',$1,true)",[batchId]);
-   const ids:string[]=[];const actor={id:u.id,root:u.roles.includes('root_admin')};
+   const ids:string[]=[];const actor={id:u.id,global:u.account_type==='application_user'};
    for(const raw of b.rows){const v:any=validateRow(b.type,raw);let row:any;
     if(b.type==='fleet-companies')row=await this.fleets.create(u.id,v,c);
     else if(b.type.endsWith('drivers'))row=await this.drivers.create(actor,f,v,c);
@@ -70,7 +77,7 @@ export function validateRow(type:string,b:any){
 }
 @Controller('imports') @UseGuards(AuthenticationGuard,PermissionGuard) export class ImportsController {
  constructor(private readonly s:ImportsService){}
- @Get('templates/:type') @RequirePermissions('import.preview') @Header('Content-Type','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet') template(@Req() r:any,@Param('type') t:string){this.s.authorize(r.identity,t);const n=t.split('-').map(x=>x[0].toUpperCase()+x.slice(1)).join('_')+'.xlsx';return new StreamableFile(readFileSync(resolve(__dirname,'../../../../templates',n)),{disposition:'attachment; filename="'+n+'"'});}
+ @Get('templates/:type') @RequirePermissions('import.preview') @Header('Content-Type','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet') template(@Req() r:any,@Param('type') t:string){this.s.authorize(r.identity,t);const n=t.split('-').map(x=>x[0].toUpperCase()+x.slice(1)).join('_')+'.xlsx';return new StreamableFile(importTemplates[t](),{disposition:'attachment; filename="'+n+'"'});}
  @Post('upload') @RequirePermissions('import.preview') @UseInterceptors(FileInterceptor('file',{limits:{fileSize:MAX_UPLOAD,files:1,fields:2,parts:3,fieldSize:256}})) async upload(@Req() r:any,@Body() b:any,@UploadedFile() file:any){this.s.authorize(r.identity,b?.type);if(Object.keys(b).some(k=>!['type','fleet_id'].includes(k)))throw new BadRequestException('Invalid upload fields');const parsed=await parseWorkbook(file,columns[b.type]);const result=await this.s.prepare(r.identity,{type:b.type,fleet_id:b.fleet_id,rows:parsed.rows});return {...result,errors:result.errors.map((e: { row: number; message: string })=>({...e,row:parsed.numbers[e.row-2]}))};}
  @Post('commit') @RequirePermissions('import.preview','import.commit') commit(@Req() r:any,@Body() b:any){return this.s.commit(r.identity,b);}
  @Post('preview') @RequirePermissions('import.preview') preview(@Req() r:any,@Body() b:any){return this.s.prepare(r.identity,b);}

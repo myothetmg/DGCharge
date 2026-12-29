@@ -13,7 +13,7 @@ export function ledgerArgs(r:LedgerRequest):string[]{
 }
 
 import { AuthenticationGuard, PermissionGuard, RequirePermissions } from '../auth/guards';
-import { root } from './wallet';
+import { staff } from './wallet';
 import { PaginatedResponse } from '../../core/http';
 
 export function ledgerPagination(
@@ -56,7 +56,7 @@ export class LedgerHistoryController {
     @Query('limit') limit: unknown = '20'
   ) {
 
-    root(req.identity);
+    staff(req.identity);
 
     const pagination = ledgerPagination(page, limit);
 

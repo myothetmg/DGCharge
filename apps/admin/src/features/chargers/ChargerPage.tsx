@@ -93,8 +93,7 @@ export default function ChargerPage({token,my,roles,permissions}:Props){
     const [editing,setEditing] = useState<Charger|null>(null)
     // DGCHARGE_DETAILS_VIEW_V1
     const [viewing,setViewing] = useState<Charger|null>(null)
-    const canViewDetails = roles.includes('root_admin') &&
-        ['charger.view','evse.view','connector.view']
+    const canViewDetails = ['charger.view','evse.view','connector.view']
             .every(p=>permissions.includes(p))
     // DGCHARGE_STATUS_ACTIVATION_V1
     const [statusAction,setStatusAction]=useState<{
@@ -103,14 +102,12 @@ export default function ChargerPage({token,my,roles,permissions}:Props){
     }|null>(null)
 
     // DGCHARGE_STATUS_ACTIONS_V1
-    const canManageStatus = roles.includes('root_admin') &&
-        ['charger.view','charger.update']
+    const canManageStatus = ['charger.view','charger.update']
             .every(p=>permissions.includes(p))
 
-    const canEdit = roles.includes('root_admin') &&
-        ['charger.view','charger.update','evse.view','connector.view']
+    const canEdit = ['charger.view','charger.update','evse.view','connector.view']
             .every(p=>permissions.includes(p))
-    const canCreate = roles.includes('root_admin') && ['charger.create','charger.update','evse.create','connector.create'].every(p=>permissions.includes(p))
+    const canCreate = ['charger.create','charger.update','evse.create','connector.create'].every(p=>permissions.includes(p))
     const [rows,setRows] = useState<Charger[]>([])
     const [stations,setStations] = useState<Station[]>([])
     const [summary,setSummary] = useState<Summary>()
