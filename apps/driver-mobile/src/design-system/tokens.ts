@@ -1,8 +1,8 @@
 export const brand = {
-  primary: '#059669',
-  primaryDark: '#047857',
+  primary: '#00852B',
+  primaryDark: '#007A29',
   primaryLight: '#D1FAE5',
-  deep: '#103D34',
+  deep: '#005B25',
   accent: '#10B981',
   secondary: '#334155',
   onPrimary: '#FFFFFF',
@@ -10,7 +10,7 @@ export const brand = {
 
 export const palette = {
   white: '#FFFFFF',
-  slate50: '#F8FAFC',
+  slate50: '#F7F8F7',
   slate100: '#F1F5F9',
   slate200: '#E2E8F0',
   slate300: '#CBD5E1',
@@ -19,7 +19,7 @@ export const palette = {
   slate600: '#475569',
   slate700: '#334155',
   slate800: '#1E293B',
-  slate900: '#0F172A',
+  slate900: '#151515',
   slate950: '#020617',
   green: '#16A34A',
   blue: '#2563EB',

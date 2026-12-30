@@ -1,0 +1,3 @@
+# DM06-R04 — Nearby Stations Default
+
+Requires DM06-R03. Stations map and list default to GPS-based 10 km straight-line radius; automatic location request on mount; nearest first. All stations toggle preserves global search; filters apply in either mode. Nearby results require location. Existing Home direct navigation and station detail flow unchanged. Web geolocation only, native GPS pending. Map pan/zoom does not change radius. Installer checks baseline, backs up, typechecks and restores on failure. Stop Expo, run INSTALL.ps1, restart Expo. Rollback: ROLLBACK.ps1 -Backup <backup path>. No backend, database or dependency changes. Runtime pending.

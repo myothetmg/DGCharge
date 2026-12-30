@@ -17,6 +17,7 @@ import { AppText } from './AppText';
 import { useAppTheme } from './ThemeProvider';
 
 interface AppInputProps extends TextInputProps {
+  prefix?: string;
   label?: string;
   error?: string;
   helperText?: string;
@@ -26,6 +27,7 @@ interface AppInputProps extends TextInputProps {
 }
 
 export function AppInput({
+  prefix,
   label,
   error,
   helperText,
@@ -64,6 +66,7 @@ export function AppInput({
           alignItems: 'center',
         }}
       >
+        {prefix ? <AppText style={{paddingHorizontal: spacing.md, borderRightWidth: 1, borderColor: colors.border}}>{prefix}</AppText> : null}
         <TextInput
           {...props}
           accessibilityLabel={

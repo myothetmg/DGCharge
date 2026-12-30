@@ -1,0 +1,27 @@
+import { Controller, Get, Header, Headers, ServiceUnavailableException } from '@nestjs/common';
+import { Database } from '../../core/database';
+import { DriverAuthService } from '../auth/driver-auth';
+@Controller('driver')
+export class DriverHomeController {
+ constructor(private readonly db: Database, private readonly auth: DriverAuthService) {}
+ @Get('profile') @Header('Cache-Control','no-store')
+ async profile(@Headers('authorization') h:string) { const p=await this.auth.profile(h); return {id:p.id,full_name:p.full_name,phone:p.phone,driver_type:p.driver_type,driver_status:p.driver_status}; }
+ @Get('vehicles') @Header('Cache-Control','no-store')
+ async vehicles(@Headers('authorization') h:string) { const data=await this.home(h); return data.vehicles; }
+ @Get('home') @Header('Cache-Control','no-store')
+ async home(@Headers('authorization') h:string) {
+  const p=await this.auth.profile(h);
+  return this.db.transaction(async c=>{
+   await c.query('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY');
+   const id=p.id;
+   const w=await c.query(`SELECT w.status AS wallet_status,a.status AS account_status,a.available_balance::text,a.held_balance::text FROM public.wallets w LEFT JOIN public.wallet_accounts a ON a.wallet_id=w.id AND a.account_code='MAIN' WHERE w.owner_driver_id=$1 AND w.wallet_type='personal' AND w.status<>'closed' AND w.currency_code='MMK' LIMIT 2`,[id]);
+   if(w.rows.length>1)throw new ServiceUnavailableException('Ambiguous wallet');
+   const f=await c.query(`SELECT DISTINCT f.id,f.company_name FROM public.fleet_driver_memberships m JOIN public.fleets f ON f.id=m.fleet_id WHERE m.driver_id=$1 AND m.membership_status='active' AND m.effective_from<=now() AND (m.effective_to IS NULL OR m.effective_to>now()) AND f.status='active' AND f.deleted_at IS NULL LIMIT 2`,[id]);
+   const fleet=p.driver_type==='fleet'&&f.rows.length===1?f.rows[0]:null;
+   const v=await c.query(`SELECT v.id,v.plate_number,v.brand,v.model,v.owner_type FROM public.vehicles v WHERE v.deleted_at IS NULL AND v.status='active' AND ((v.owner_type='individual_driver' AND v.owner_driver_id=$1) OR ($2::uuid IS NOT NULL AND v.owner_type='fleet' AND v.owner_fleet_id=$2 AND EXISTS(SELECT 1 FROM public.vehicle_driver_assignments a WHERE a.vehicle_id=v.id AND a.driver_id=$1 AND a.is_active AND a.effective_from<=now() AND (a.effective_to IS NULL OR a.effective_to>now())))) ORDER BY v.plate_number LIMIT 20`,[id,fleet?.id??null]);
+   const s=await c.query(`SELECT id,station_id,session_status,energy_consumed_kwh::text,started_at FROM public.charging_sessions WHERE driver_id=$1 AND session_status IN ('starting','preparing','charging','stopping') AND ended_at IS NULL ORDER BY created_at DESC NULLS LAST LIMIT 10`,[id]);
+   const stations=await c.query(`SELECT id,station_name,city,address_line FROM public.stations WHERE status='active' AND deleted_at IS NULL ORDER BY station_name,id LIMIT 5`);
+   return {driver:{id,full_name:p.full_name,driver_type:p.driver_type},wallet:w.rows[0]??null,fleet:fleet?{company_name:fleet.company_name}:null,vehicles:v.rows,active_sessions:s.rows,stations:stations.rows,spending_limit:null,payment_policy:null,availability:null};
+  });
+ }
+}

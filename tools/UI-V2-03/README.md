@@ -1,0 +1,2 @@
+# UI-V2-03
+Home map replaces station list. Actual discovery coordinates, availability and tariff; OSM development tiles, pan/zoom, explicit browser GPS, selected station summary. Default zoom 6 for regional overview. Vehicle cards use generic car glyph, no photos; existing profile route handles management. Fleet read-only unchanged. No backend/database/dependency changes. Stop Expo, run INSTALL.ps1; rollback with ROLLBACK.ps1 -Backup <backup path>. Full typecheck on install; runtime pending. Native GPS, production tile provider and pinch zoom deferred.

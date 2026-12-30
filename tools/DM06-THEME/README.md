@@ -1,0 +1,10 @@
+# DGCharge DM06 Core
+
+Baseline: DM04-WRITE + DM05 backend, UI-V2-04-R01 Stations and UI-V2-04-R03 Home. Installer checks exact normalized source before writing. Stop API and Expo, run INSTALL.ps1, restart both. Rollback: ROLLBACK.ps1 -Backup <printed backup path>.
+
+Adds authenticated GET /driver/stations/:id with UUID validation, active station filtering, read-only snapshot, charger/EVSE mapping and existing availability/tariff resolver. Response is a flat connector list with hierarchy identifiers, grouped by charger in the UI. No schema, grants, dependencies or financial writes. Existing driver vehicle list filtered to active vehicles (first 100). Home and Stations open a detail view inside Stations route. Select eligible connector and vehicle, review only. Availability refreshed every 30 seconds; no hold or charging authorization. Missing EVSE mapping, unavailable connector or invalid/missing MMK tariff disables selection. Existing resolver must enforce sibling EVSE occupancy; database runtime and grants not verified here. Station photo and operational status fields are not implemented. Native navigation/gestures and downstream reservation/payment remain pending.
+
+Validation: TypeScript transpile syntax checks on three files; ZIP CRC. Full project build/typecheck runs on installation. Essential runtime: open from Home and Stations; verify real charger/EVSE/tariff; unavailable disabled; individual/fleet vehicle scope; review creates no transaction. Do not treat selection as authorization. If source drift or DB permission error occurs, stop and report exact error; do not broaden grants blindly.
+
+## Mobile theme revision
+Three sequential connector, vehicle and review views; compact selection rows, progress indicator, fixed bottom action, theme tokens, bilingual labels. Installer accepts either exact pre-DM06 baseline or exact DM06 core baseline, not mixed sources. No new dependencies. Native back gesture and device runtime not validated. Existing station map and backend logic retained.
