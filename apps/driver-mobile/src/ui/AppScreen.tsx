@@ -5,6 +5,7 @@ import React, {
 import {
   ScrollView,
   View,
+  type ScrollViewProps,
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
@@ -19,6 +20,8 @@ import { useAppTheme } from './ThemeProvider';
 
 interface AppScreenProps extends PropsWithChildren {
   scroll?: boolean;
+  header?: React.ReactNode;
+  refreshControl?: ScrollViewProps['refreshControl'];
   padded?: boolean;
   edges?: Edge[];
   contentStyle?: StyleProp<ViewStyle>;
@@ -26,7 +29,9 @@ interface AppScreenProps extends PropsWithChildren {
 
 export function AppScreen({
   children,
+  header,
   scroll = true,
+  refreshControl,
   padded = true,
   edges = ['top', 'left', 'right', 'bottom'],
   contentStyle,
@@ -50,8 +55,10 @@ export function AppScreen({
         backgroundColor: colors.background,
       }}
     >
+      {header}
       {scroll ? (
         <ScrollView
+          refreshControl={refreshControl}
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={[
             content,

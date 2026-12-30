@@ -1,18 +1,55 @@
-import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
-import * as SplashScreen from 'expo-splash-screen';
-import { useColorScheme } from 'react-native';
+import React from 'react';
+import {SessionProvider,useSession} from '../features/auth/session';
+import {AppScreen,AppText} from '../ui';
+import { LanguageProvider } from '../i18n';
+import { Stack } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import {
+  SafeAreaProvider,
+} from 'react-native-safe-area-context';
 
-import { AnimatedSplashOverlay } from '@/components/animated-icon';
-import AppTabs from '@/components/app-tabs';
+import {
+  ThemeProvider,
+  useAppTheme,
+} from '../ui';
 
-SplashScreen.preventAutoHideAsync();
+function RootNavigator() {
+  const { colors, mode } = useAppTheme();
+  const session=useSession();
+  if(session.state==='loading') return <AppScreen><AppText>Restoring session...</AppText></AppScreen>;
 
-export default function TabLayout() {
-  const colorScheme = useColorScheme();
   return (
-    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <AnimatedSplashOverlay />
-      <AppTabs />
-    </ThemeProvider>
+    <>
+      <StatusBar
+        style={mode === 'dark' ? 'light' : 'dark'}
+      />
+
+      <Stack
+        screenOptions={{
+          headerShown: false,
+          contentStyle: {
+            backgroundColor: colors.background,
+          },
+        }}
+      >
+        <Stack.Protected guard={session.state==='signed-out'}><Stack.Screen name="(auth)" /></Stack.Protected>
+
+        <Stack.Protected guard={session.state==='signed-in'}>
+          <Stack.Screen name="(tabs)" />
+        </Stack.Protected>
+      </Stack>
+    </>
+  );
+}
+
+export default function RootLayout() {
+  return (
+    <SafeAreaProvider>
+      <ThemeProvider>
+        <LanguageProvider>
+          <SessionProvider><RootNavigator /></SessionProvider>
+        </LanguageProvider>
+      </ThemeProvider>
+    </SafeAreaProvider>
   );
 }

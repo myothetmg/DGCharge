@@ -1,0 +1,2 @@
+# UI-V2-02
+Development preview: compact home, discovery API summary, street tiles, pan/zoom and selected station card. No dependencies or database changes. Home preview is API order, not nearest; distance remains in Stations after GPS. Public OSM tiles for low-volume development only; production needs approved tile provider and compliant caching/identification. Native GPS, pinch zoom, full-screen map and animated sheet not implemented. Stop Expo, extract to tools, run INSTALL.ps1. Local typecheck and runtime pending.
