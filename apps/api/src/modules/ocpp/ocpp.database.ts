@@ -43,7 +43,7 @@ implements OnApplicationShutdown {
                 process.env.OCPP_DB_PASSWORD;
 
             if (
-                host !== '127.0.0.1' ||
+                !host ||
                 port !== '5432' ||
                 database !== 'dgcharge' ||
                 user !== 'dgcharge_ocpp_login' ||

@@ -6,8 +6,9 @@ export class AuthDatabase implements OnApplicationShutdown {
   private async connectPool(): Promise<Pool> {
     if (!this.pool) {
       const password = process.env.AUTH_DB_PASSWORD;
-      if (!password || process.env.AUTH_DB_HOST !== '127.0.0.1' || process.env.AUTH_DB_PORT !== '5432' || process.env.AUTH_DB_NAME !== 'dgcharge' || process.env.AUTH_DB_USER !== 'dgcharge_auth_login') throw new Error('Auth database configuration required');
-      this.pool = new Pool({host:'127.0.0.1',port:5432,database:'dgcharge',user:'dgcharge_auth_login',password,max:4,connectionTimeoutMillis:3000,statement_timeout:5000,application_name:'dgcharge-auth'});
+      const host = process.env.AUTH_DB_HOST;
+      if (!password || !host || process.env.AUTH_DB_PORT !== '5432' || process.env.AUTH_DB_NAME !== 'dgcharge' || process.env.AUTH_DB_USER !== 'dgcharge_auth_login') throw new Error('Auth database configuration required');
+      this.pool = new Pool({host,port:5432,database:'dgcharge',user:'dgcharge_auth_login',password,max:4,connectionTimeoutMillis:3000,statement_timeout:5000,application_name:'dgcharge-auth'});
       this.pool.on('error', () => console.error('Idle auth database connection failed'));
     }
     return this.pool;

@@ -1,5 +1,5 @@
 param(
- [string]$Root = 'D:\Projects\DGCharge',
+ [string]$Root = (Join-Path $PSScriptRoot '..\..'),
  [Parameter(Mandatory=$true)][string]$Identity,
  [Parameter(Mandatory=$true)][ValidateSet('ocpp1.6','ocpp2.0.1')][string]$Protocol,
  [int]$Port=3000,
@@ -8,6 +8,7 @@ param(
 )
 $ErrorActionPreference='Stop'
 $Script=Join-Path $PSScriptRoot 'simulator.cjs'
+$Root=(Resolve-Path -LiteralPath $Root).Path
 if (!(Test-Path (Join-Path $Root 'apps\api\package.json'))) {throw 'API project missing'}
 node --check $Script
 if ($LASTEXITCODE -ne 0) {throw 'Syntax check failed'}
