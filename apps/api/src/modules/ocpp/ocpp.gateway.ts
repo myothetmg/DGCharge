@@ -633,7 +633,7 @@ implements BeforeApplicationShutdown {
                 return;
             }
 
-            if (!result.ok) {
+            if (result.ok === false) {
 
                 const reason = {
 
