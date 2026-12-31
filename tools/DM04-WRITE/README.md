@@ -1,0 +1,8 @@
+# DM04-WRITE
+Development update for installed DM04 read-only. Stop API and Expo. Extract to tools and run INSTALL.ps1. PostgreSQL password requested twice; no credentials stored. Source backups and exact inverse grant SQL saved under printed backup path. Rollback.ps1 restores source and rebuilds; grant rollback is a separate reviewed SQL operation. No role grants, schema recreation, dependency or env changes. User writes are not undone by rollback.
+
+## API
+PATCH /driver/profile: full_name only, authenticated driver, audited. POST/PATCH /drivers/me/vehicles: existing individual-only service and permissions. DELETE /drivers/me/vehicles/:id: individual-only, vehicle.update permission, ownership lock, busy check, audited soft delete. Fleet vehicles read-only. Existing unique plate constraint remains. Existing list endpoint used for individual profile (first 100); fleet list first 20. Profile name displayed locally after edit; home reloads on focus. Session profile may remain stale until refresh/login.
+
+## Limitations
+Source patch uses exact anchors from supplied preflight, fails closed on drift. Existing field validator may reject blank optional fields; enter brand and model for initial smoke test. Full dependency-aware compilation and runtime not available here. Existing busy checks do not establish global concurrency guarantees with future charging/reservation writers; those must lock the same vehicle row. Column grants are shared app-role grants, not row-level security. No new role permission granted. Review before production. Do not run against production. Verify individual add/edit/remove, fleet denial, name edit, duplicate plate, busy vehicle protection. Soft-deleted plates remain reserved. No test data created by installer.

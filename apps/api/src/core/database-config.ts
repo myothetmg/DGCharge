@@ -27,11 +27,12 @@ export function databaseConfig(auth = false): PoolConfig {
   if (env.DGCHARGE_DB_MODE && env.DGCHARGE_DB_MODE !== 'local') throw new Error('Unsupported database configuration');
   if (auth) {
     const password = env.AUTH_DB_PASSWORD;
-    if (!password || env.AUTH_DB_HOST !== '127.0.0.1' || env.AUTH_DB_PORT !== '5432'
+    const host = env.AUTH_DB_HOST;
+    if (!password || (host !== '127.0.0.1' && !(host === 'db' && env.DB_HOST === 'db')) || env.AUTH_DB_PORT !== '5432'
       || env.AUTH_DB_NAME !== 'dgcharge' || env.AUTH_DB_USER !== 'dgcharge_auth_login') {
       throw new Error('Auth database configuration required');
     }
-    return { host: '127.0.0.1', port: 5432, database: 'dgcharge', user: 'dgcharge_auth_login', password,
+    return { host, port: 5432, database: 'dgcharge', user: 'dgcharge_auth_login', password,
       max: 4, connectionTimeoutMillis: 3000, statement_timeout: 5000, application_name: 'dgcharge-auth' };
   }
   return { host: env.DB_HOST ?? '127.0.0.1', port: Number(env.DB_PORT ?? 5432),

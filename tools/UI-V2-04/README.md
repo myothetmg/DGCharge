@@ -1,0 +1,3 @@
+# UI-V2-04 — Remaining screen polish
+
+Five existing route files updated: unified auth, stations, profile/vehicle/settings, scan, activity. Home and navigation unchanged. Existing API and permissions retained. Scan and activity remain explicit pending states; no camera or history integration. Stations map remains embedded (420px), not full-screen. Profile forms remain inline. No dependencies or database changes. Exact-source preflight, backup, local tsc and rollback. Stop Expo, run INSTALL.ps1. Restart Expo. Verify login, map/filter, profile CRUD, language/theme and logout. Native runtime not tested.

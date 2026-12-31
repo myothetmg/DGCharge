@@ -1,0 +1,254 @@
+/* DGCHARGE OCPP MONITORING V1 R02 */
+
+.dg-ocpp-monitor {
+    display: grid;
+    gap: 18px;
+    min-width: 0;
+    color: inherit;
+}
+
+.dg-ocpp-monitor button,
+.dg-ocpp-monitor input,
+.dg-ocpp-monitor select {
+    font: inherit;
+    color: inherit;
+}
+
+.dg-ocpp-heading,
+.dg-ocpp-toolbar,
+.dg-ocpp-pagination {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.dg-ocpp-heading {
+    justify-content: space-between;
+}
+
+.dg-ocpp-heading h1,
+.dg-ocpp-heading h2,
+.dg-ocpp-heading p {
+    margin: 0;
+}
+
+.dg-ocpp-heading p,
+.dg-ocpp-muted {
+    opacity: .72;
+    font-size: 13px;
+}
+
+.dg-ocpp-summary {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+}
+
+.dg-ocpp-card,
+.dg-ocpp-station,
+.dg-ocpp-details {
+    border: 1px solid var(
+        --border,
+        rgba(128,128,128,.25)
+    );
+    border-radius: 12px;
+    background: var(--surface, transparent);
+}
+
+.dg-ocpp-card {
+    padding: 18px;
+    display: grid;
+    gap: 10px;
+    text-align: left;
+    cursor: pointer;
+}
+
+.dg-ocpp-card[aria-pressed="true"] {
+    outline: 2px solid var(--primary, #16a34a);
+    outline-offset: -2px;
+}
+
+.dg-ocpp-card strong {
+    font-size: 30px;
+    font-weight: 650;
+}
+
+.dg-ocpp-card.online strong,
+.dg-ocpp-state.online {
+    color: #16a34a;
+}
+
+.dg-ocpp-card.offline strong,
+.dg-ocpp-state.offline {
+    color: #dc2626;
+}
+
+.dg-ocpp-card.unknown strong,
+.dg-ocpp-state.unknown {
+    color: #b7791f;
+}
+
+.dg-ocpp-toolbar input {
+    flex: 1 1 240px;
+    min-width: 0;
+}
+
+.dg-ocpp-toolbar input,
+.dg-ocpp-toolbar select,
+.dg-ocpp-heading button,
+.dg-ocpp-pagination button {
+    border: 1px solid var(
+        --border,
+        rgba(128,128,128,.25)
+    );
+    border-radius: 8px;
+    padding: 9px 12px;
+    background: var(--surface, transparent);
+}
+
+.dg-ocpp-heading button,
+.dg-ocpp-pagination button {
+    cursor: pointer;
+}
+
+.dg-ocpp-station {
+    overflow: hidden;
+}
+
+.dg-ocpp-station h2 {
+    font-size: 15px;
+    margin: 0;
+    padding: 14px 16px;
+    background: rgba(128,128,128,.08);
+}
+
+.dg-ocpp-station h2 small {
+    margin-inline-start: 12px;
+    opacity: .65;
+    font-weight: 400;
+}
+
+.dg-ocpp-row {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) 1fr auto;
+    align-items: center;
+    gap: 12px;
+    padding: 15px 16px;
+    width: 100%;
+    border: 0;
+    border-top: 1px solid rgba(128,128,128,.15);
+    background: transparent;
+    text-align: left;
+    cursor: pointer;
+}
+
+.dg-ocpp-row:hover,
+.dg-ocpp-row[aria-expanded="true"] {
+    background: rgba(128,128,128,.06);
+}
+
+.dg-ocpp-row > div {
+    display: grid;
+    gap: 4px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.dg-ocpp-row > div span {
+    font-size: 12px;
+    opacity: .72;
+}
+
+.dg-ocpp-state {
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.dg-ocpp-pagination {
+    justify-content: flex-end;
+    font-size: 13px;
+}
+
+.dg-ocpp-pagination button:disabled {
+    opacity: .45;
+    cursor: not-allowed;
+}
+
+.dg-ocpp-details {
+    padding: 20px;
+}
+
+.dg-ocpp-fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.dg-ocpp-fields > div {
+    padding: 10px;
+    background: rgba(128,128,128,.05);
+    border-radius: 6px;
+}
+
+.dg-ocpp-fields dt {
+    opacity: .7;
+    font-size: 12px;
+}
+
+.dg-ocpp-fields dd {
+    margin: 5px 0 0;
+    overflow-wrap: anywhere;
+}
+
+.dg-ocpp-connector {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid rgba(128,128,128,.15);
+}
+
+.dg-ocpp-connector > div {
+    display: grid;
+    min-width: 0;
+    gap: 4px;
+}
+
+.dg-ocpp-connector small {
+    opacity: .7;
+    overflow-wrap: anywhere;
+}
+
+.dg-ocpp-monitor button:focus-visible,
+.dg-ocpp-monitor input:focus-visible,
+.dg-ocpp-monitor select:focus-visible {
+    outline: 2px solid var(--primary, #16a34a);
+    outline-offset: 2px;
+}
+
+@media (max-width: 900px) {
+    .dg-ocpp-summary {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 540px) {
+    .dg-ocpp-row {
+        grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    .dg-ocpp-row > div:nth-child(2) {
+        grid-column: 1;
+        grid-row: 2;
+    }
+
+    .dg-ocpp-fields {
+        grid-template-columns: 1fr;
+    }
+
+    .dg-ocpp-details {
+        padding: 14px;
+    }
+}

@@ -1,3 +1,4 @@
+import { OcppGateway } from './modules/ocpp/ocpp.gateway';
 import 'reflect-metadata';
 import { NestFactory } from '@nestjs/core';
 import { requestTracking } from './core/http';
@@ -27,6 +28,9 @@ async function bootstrap() {
   }
   app.setGlobalPrefix('api/v1');
   app.enableShutdownHooks();
+  if (!process.env.VERCEL && process.env.OCPP_GATEWAY_ENABLED === 'true') {
+    app.get(OcppGateway).attach(app.getHttpServer());
+  }
   await app.listen(port, process.env.HOST ?? (process.env.VERCEL ? '0.0.0.0' : '127.0.0.1'));
 }
 bootstrap().catch(error => { console.error(error); process.exitCode = 1; });

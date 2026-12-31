@@ -1,0 +1,12 @@
+ @Get('stations') @Header('Cache-Control','no-store')
+ async discover(@Headers('authorization') h:string) {
+  await this.auth.profile(h);
+  return this.db.transaction(async c=>{
+   await c.query('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY');
+   const s=await c.query(`SELECT id,station_name,station_code,city,address_line,ST_Y(location::geometry) AS latitude,ST_X(location::geometry) AS longitude FROM public.stations WHERE status='active' AND deleted_at IS NULL ORDER BY station_name,id LIMIT 501`);
+   if(s.rows.length>500)throw new ServiceUnavailableException('Station discovery capacity exceeded');
+   const rows=await c.query(`SELECT ch.station_id,ch.charger_code,ch.max_power_kw::text AS charger_power,c.id,c.connector_type,c.max_power_kw::text AS power,a.is_available,a.price_per_kwh::text,a.currency_code FROM public.chargers ch JOIN public.connectors c ON c.charger_id=ch.id LEFT JOIN LATERAL public.dg_resolve_connector_availability(c.id) a ON true WHERE ch.deleted_at IS NULL AND ch.station_id=ANY($1::uuid[]) ORDER BY ch.station_id,ch.id,c.id LIMIT 10001`,[s.rows.map(x=>x.id)]);
+   if(rows.rows.length>10000)throw new ServiceUnavailableException('Connector discovery capacity exceeded');
+   return s.rows.map(x=>({...x,connectors:rows.rows.filter(y=>y.station_id===x.id).map(({station_id,...v})=>v)}));
+  });
+ }

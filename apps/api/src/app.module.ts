@@ -1,3 +1,7 @@
+import { DriverHomeController } from './modules/driver-home/driver-home';
+import { OcppMonitoringService, OcppMonitoringController } from './modules/ocpp/ocpp.monitoring';
+import { AvailabilityService, AvailabilityController } from './modules/availability/availability';
+import { OcppModule } from './modules/ocpp/ocpp.module';
 import { SignedTariffService, SignedTariffsController } from './modules/tariffs/tariffs';
 import { RevenueShareService, RevenueShareController } from './modules/revenue-share/revenue-share';
 import { PartnersService, PartnersController } from './modules/partners/partners';
@@ -30,5 +34,5 @@ export class HealthController {
     } catch { throw new ServiceUnavailableException('Database unavailable'); }
   }
 }
-@Module({controllers:[RevenueShareController,PartnersController,LedgerHistoryController,WalletController,FleetWalletController,ImportHistoryController,ImportsController,VehiclesController,DriverAuthController,DriversController,FleetsController,StationsController,ChargersController,EvsesController,ConnectorsController,SignedTariffsController,HealthController,AuthController,BrowserAuthController,AccessCheckController,UsersController,RolesController,PermissionsController],providers:[SignedTariffService,RevenueShareService,PartnersService,HoldService,LedgerService,WalletService,ImportHistoryService,ImportsService,VehicleService,DriverAuthService,DriverService,FleetService,InventoryService,UsersService,Database,AuthDatabase,AuthService,AuthenticationGuard,PermissionGuard,ScopeService,{provide:APP_FILTER,useClass:ErrorEnvelope},{provide:APP_INTERCEPTOR,useClass:ResponseEnvelope}],exports:[HoldService,LedgerService,Database,AuthService,AuthenticationGuard,PermissionGuard,ScopeService]})
+@Module({imports:[OcppModule],controllers:[DriverHomeController,OcppMonitoringController,AvailabilityController,RevenueShareController,PartnersController,LedgerHistoryController,WalletController,FleetWalletController,ImportHistoryController,ImportsController,VehiclesController,DriverAuthController,DriversController,FleetsController,StationsController,ChargersController,EvsesController,ConnectorsController,SignedTariffsController,HealthController,AuthController,BrowserAuthController,AccessCheckController,UsersController,RolesController,PermissionsController],providers:[OcppMonitoringService,AvailabilityService,SignedTariffService,RevenueShareService,PartnersService,HoldService,LedgerService,WalletService,ImportHistoryService,ImportsService,VehicleService,DriverAuthService,DriverService,FleetService,InventoryService,UsersService,Database,AuthDatabase,AuthService,AuthenticationGuard,PermissionGuard,ScopeService,{provide:APP_FILTER,useClass:ErrorEnvelope},{provide:APP_INTERCEPTOR,useClass:ResponseEnvelope}],exports:[HoldService,LedgerService,Database,AuthService,AuthenticationGuard,PermissionGuard,ScopeService]})
 export class AppModule {}
