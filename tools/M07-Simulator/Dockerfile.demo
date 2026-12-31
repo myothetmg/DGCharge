@@ -1,0 +1,8 @@
+FROM microocppsimulator:local
+
+# The enabled OCPP 2.0.1 build shares this buffer limit with OCPP 1.6J.
+# The DGCharge simulator gateway requires 43-character charger passwords.
+RUN grep -q '^#define MO_AUTHKEY_LEN_MAX 40 ' lib/MicroOcppMongoose/src/MicroOcppMongooseClient.h \
+    && sed -i 's/^#define MO_AUTHKEY_LEN_MAX 40 /#define MO_AUTHKEY_LEN_MAX 43 /' lib/MicroOcppMongoose/src/MicroOcppMongooseClient.h \
+    && sed -i 's|"ws://echo.websocket.events"|""|' src/main.cpp \
+    && cmake --build build -j 4 --target mo_simulator
