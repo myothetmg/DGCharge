@@ -1,6 +1,21 @@
 import { Controller, Get, Param, ParseUUIDPipe, NotFoundException, Patch, Body, Header, Headers, BadRequestException, ForbiddenException, ServiceUnavailableException } from '@nestjs/common';
+import type { PoolClient } from 'pg';
 import { Database } from '../../core/database';
 import { DriverAuthService } from '../auth/driver-auth';
+
+async function availabilityJoin(client: PoolClient): Promise<string> {
+ const result = await client.query<{ can_resolve: boolean | null }>(`
+  SELECT pg_catalog.has_function_privilege(
+   pg_catalog.to_regprocedure('public.dg_resolve_connector_availability(uuid)'),
+   'EXECUTE'
+  ) AS can_resolve
+ `);
+ if (result.rows[0]?.can_resolve === true) {
+  return 'LEFT JOIN LATERAL public.dg_resolve_connector_availability(c.id) a ON true';
+ }
+ return 'CROSS JOIN (SELECT NULL::boolean AS is_available, NULL::text AS price_per_kwh, NULL::text AS currency_code) a';
+}
+
 @Controller('driver')
 export class DriverHomeController {
  constructor(private readonly db: Database, private readonly auth: DriverAuthService) {}
@@ -28,7 +43,8 @@ export class DriverHomeController {
    await c.query('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY');
    const s=await c.query(`SELECT id,station_name,station_code,city,address_line,ST_Y(location::geometry) AS latitude,ST_X(location::geometry) AS longitude FROM public.stations WHERE status='active' AND deleted_at IS NULL ORDER BY station_name,id LIMIT 501`);
    if(s.rows.length>500)throw new ServiceUnavailableException('Station discovery capacity exceeded');
-   const rows=await c.query(`SELECT ch.station_id,ch.charger_code,ch.max_power_kw::text AS charger_power,c.id,c.connector_type,c.max_power_kw::text AS power,a.is_available,a.price_per_kwh::text,a.currency_code FROM public.chargers ch JOIN public.connectors c ON c.charger_id=ch.id LEFT JOIN LATERAL public.dg_resolve_connector_availability(c.id) a ON true WHERE ch.deleted_at IS NULL AND ch.station_id=ANY($1::uuid[]) ORDER BY ch.station_id,ch.id,c.id LIMIT 10001`,[s.rows.map(x=>x.id)]);
+   const availability = await availabilityJoin(c);
+   const rows=await c.query(`SELECT ch.station_id,ch.charger_code,ch.max_power_kw::text AS charger_power,c.id,c.connector_type,c.max_power_kw::text AS power,a.is_available,a.price_per_kwh::text,a.currency_code FROM public.chargers ch JOIN public.connectors c ON c.charger_id=ch.id ${availability} WHERE ch.deleted_at IS NULL AND ch.station_id=ANY($1::uuid[]) ORDER BY ch.station_id,ch.id,c.id LIMIT 10001`,[s.rows.map(x=>x.id)]);
    if(rows.rows.length>10000)throw new ServiceUnavailableException('Connector discovery capacity exceeded');
    return s.rows.map(x=>({...x,connectors:rows.rows.filter(y=>y.station_id===x.id).map(({station_id,...v})=>v)}));
   });
@@ -41,7 +57,8 @@ export class DriverHomeController {
    await c.query('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY');
    const s=(await c.query(`SELECT id,station_name,station_code,city,address_line FROM public.stations WHERE id=$1 AND status='active' AND deleted_at IS NULL`,[id])).rows[0];
    if(!s)throw new NotFoundException();
-   const rows=await c.query(`SELECT ch.id AS charger_id,ch.charger_code,ch.ocpp_version,e.id AS evse_id,e.evse_number,c.id,c.connector_number,c.connector_type,c.max_power_kw::text AS power,a.is_available,a.price_per_kwh::text,a.currency_code FROM public.chargers ch JOIN public.connectors c ON c.charger_id=ch.id LEFT JOIN public.evse_connector_mappings m ON m.connector_id=c.id AND m.charger_id=ch.id LEFT JOIN public.evses e ON e.id=m.evse_id AND e.charger_id=ch.id LEFT JOIN LATERAL public.dg_resolve_connector_availability(c.id) a ON true WHERE ch.station_id=$1 AND ch.deleted_at IS NULL ORDER BY ch.charger_code,ch.id,e.evse_number,c.connector_number,c.id LIMIT 10001`,[id]);
+   const availability = await availabilityJoin(c);
+   const rows=await c.query(`SELECT ch.id AS charger_id,ch.charger_code,ch.ocpp_version,e.id AS evse_id,e.evse_number,c.id,c.connector_number,c.connector_type,c.max_power_kw::text AS power,a.is_available,a.price_per_kwh::text,a.currency_code FROM public.chargers ch JOIN public.connectors c ON c.charger_id=ch.id LEFT JOIN public.evse_connector_mappings m ON m.connector_id=c.id AND m.charger_id=ch.id LEFT JOIN public.evses e ON e.id=m.evse_id AND e.charger_id=ch.id ${availability} WHERE ch.station_id=$1 AND ch.deleted_at IS NULL ORDER BY ch.charger_code,ch.id,e.evse_number,c.connector_number,c.id LIMIT 10001`,[id]);
    if(rows.rows.length>10000)throw new ServiceUnavailableException('Connector capacity exceeded');
    return {...s,connectors:rows.rows};
   });
